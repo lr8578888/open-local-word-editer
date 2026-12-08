@@ -15,8 +15,8 @@ ew-cloud/.lastbuild
 ew-cloud/client.tmp.js
 *.log
 
-# ---- 版本快照（350 个，约 247MB，只保留在本地）----
-edit-world-versions/
+# ---- 版本快照：已纳入版本库（按用户要求上传全部历史版本）----
+# edit-world-versions/   ← 不再忽略
 
 # ---- 会话原始记录（体积大且含完整对话，不入库）----
 Mecoland完整对话_*.txt
