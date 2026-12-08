@@ -1,0 +1,2972 @@
+================================================================
+《编辑世界观》单文件 DEMO —— 项目提示词 / 注意事项总纲
+版本 v78  创建 2026-11-25 19:25（v77 基础上：替身顶栏提到 909 并全程不透明）
+================================================================
+
+■ 0. 使用规则（最高优先级：动手前必读）
+
+0.1 任何一次修改、排查、回答之前，先完整读一遍本文件。它记录的是
+    “已经踩过的坑 + 已经定稿的交互规范”，比记忆和旧对话更可靠。
+
+0.2 本文件会由用户不断补充。补充规则：
+    - 每一次补充/修订，另存为新的版本文件（v2、v3 …），旧版本永久保留，
+      任何情况下都不删除历史版本。
+    - 目录内始终有一个「世界观项目提示词_最新.txt」，指向当前最新内容（副本）。
+    - 新增内容统一追加到本文件第 10 章「补充记录」，并标注日期。
+
+0.3 上下文被压缩后，若不确定某处实现细节，不要凭旧记忆改代码，
+    先读本文件，再读 edit-world.html 对应函数，再动手。
+
+
+0.4 术语定义（必须分清，勿混用）
+
+  【一级栏目】= 底部导航栏（.home-nav）里的四个入口：
+                发现 / 动态 / 通知 / 我的。
+                它们对应四个整屏页面（.home-pane），由 #homeBody 横向分页承载。
+
+  【二级栏目】= 顶在“标题栏”上的那排文字标签（.home-top 里的 .ht-tab）：
+                动态 → 广场 / 互动 / 扩列 / 问答
+                通知 → 互动 / 私信 / 系统
+                它们只属于某个一级栏目，由 .sec-track 横向分页承载，
+                用 .ht-ind 细下划线指示当前位置。
+
+  【三级】= 菜单层级意义上的三级（二级菜单里再展开的面板），与栏目无关。
+            见第 2 章：一级菜单（底部工具栏）/ 二级菜单（面板）/ 三级菜单（面板里的子面板）。
+
+  一句话记忆：
+    底部导航 = 一级栏目；标题栏标签 = 二级栏目；
+    底部工具栏 = 一级菜单；其上面板 = 二级菜单；面板里再展开 = 三级菜单。
+
+■ 1. 项目形态与硬性约束
+
+1.1 单文件：edit-world.html（HTML + CSS + JS 全内联，无构建、无框架、无外链库）。
+1.2 权威副本链（2026-11-24 起改版，v9）：
+    /storage/emulated/0/Download/dsh/Word Edit/edit-world.html   ← 唯一权威源（工作区，chmod 644）
+    该目录整体即项目工作区，结构见同目录 README.md：
+      Word Edit/
+        edit-world.html            主文件（唯一权威）
+        edit-world-versions/       历史快照（289 个，只增不删）
+        ew-cloud/                  云同步服务端（server.mjs / public / test / start.sh）
+        ew-cloud-data/             服务端数据（_system/*.enc、users/<id>/works）
+        edit-world-apk/            安卓壳工程（com.dsh.worldview）+ 已构建 世界观.apk
+        世界观项目总结/            本提示词家族（与 Download/dsh/世界观项目总结 同源）
+        _archive/                  部署包 zip、worldview.keystore
+    以下旧副本自 2026-11-24 起【冻结为备份】，不再作为同步链路，也不要反向覆盖：
+      /data/data/com.dsharnessmobile.shell/files/home/edit-world.html
+      …/.dsh/workspaces/incoming/edit-world.html
+      /storage/emulated/0/Download/dsh/edit-world.html
+    注意：DSH 会话注册的工作区仍是「临时工作区」(…/workspaces/incoming)，
+    无法在会话内改注册路径；因此所有读写一律用 Word Edit 的绝对路径，
+    效果等同工作区，切勿把 181MB 版本库往 incoming 里塞。
+1.3 旧 workspace 副本随时可能被系统清空；一旦发现改动“凭空消失”，
+    先确认没有误改到冻结副本（权威源只有 Word Edit/edit-world.html 一处）。
+1.4 每次改完必须做：抽取最后一个 <script> 到 _app.js → node --check → 通过后写回权威源 → md5sum 核对。
+    （曾多次因语法错误/函数被删导致整页白屏，只能靠这一步兜住。）
+    改前先在 edit-world-versions/ 存快照，命名沿用：
+    edit-world-<改动摘要>-<YYYYMMDD-HHMMSS>-<hash>.html
+1.5 用户明确的成本约束：不要反复启动浏览器/服务器做端到端测试（Token 额度有限），
+    改完直接交付文件让用户自测。只在“改不动了、需要确定性证据”时才做最小验证。
+1.6 交付方式：present 文件卡片 + 说明改了什么、md5。
+
+■ 2. 底部菜单体系（一级 / 二级 / 三级）—— 最强规范
+
+2.1 层级关系
+    - 一级菜单：底部常驻工具栏 #bottomBar（编辑界面）。
+    - 二级菜单：从一级菜单某个按钮展开的面板（样式 #stSheet、颜色 #cpSheet、
+      插入菜单、链接设置等）。
+    - 三级菜单：从二级菜单内部再展开的面板（例如颜色面板里的取色子面板、
+      字体面板里的字号/颜色子层）。
+
+2.2 贴合与圆角（用户反复强调，必须严格）
+    - 一级菜单必须与二级菜单「牢牢贴住」：一级菜单 bottom = 键盘高度 + 全部已展开
+      二级/三级面板高度之和，中间不允许有任何缝隙、不允许有过渡动画造成的错位。
+    - 二级菜单不允许有左上、右上圆角（border-radius:0 的上半部分必须是方角）。
+    - 三级菜单遵循同一规律：同样贴住上级、同样不要上方圆角。
+    - 结论：面板样式统一为 position:fixed; left:0; right:0; bottom:0; border-radius:0;
+      只保留顶部一条细分割线/阴影，不允许“卡片式浮窗”外观。
+    - 实现位置：applyLayout() 统一计算（sheet / cpSheet / stSheet 三者高度求和），
+      配合 animateSecondaryIn / animateSecondaryOut 逐帧同步一级菜单位移。
+
+2.3 布局算法（唯一真源 applyLayout）
+    bar.style.bottom = kbOffset() + sheetH + cpH + stH + 'px'
+    - 展开/收起时 body 加 sec-anim 类，applyLayout 直接返回，避免动画与重算打架；
+      动画结束移除 sec-anim 再恢复正常布局。
+    - 每个二级面板都要有 ResizeObserver，内容高度变化时重算，否则会出现压字/悬空。
+    - 键盘弹出用 visualViewport 计算 kbOffset()，不要用 window.innerHeight 差值硬编码。
+
+2.4 下滑关闭
+    - 二级菜单：在面板内下滑、且其内容已经滚到顶部（scrollTop<=0）时才启动关闭手势；
+      手指移动 1:1 跟随（transform: translateY(dy)），松手位移 > 70px 走
+      animateSecondaryOut 收起，否则回弹。
+    - 三级菜单：同样下滑关闭，但关闭后要「重新弹出二级菜单」，不是直接回到底部。
+    - 已绑定下滑关闭的面板：sheet（插入菜单）、cpSheet（颜色）、stSheet（样式）、
+      主题色抽屉、账户/设置抽屉等。统一用 bindSheetSwipeClose / bindSheetDrag 系列，
+      不要每个面板各写一套。
+
+2.5 三级菜单的返回键
+    - 三级菜单右上角固定一个返回按钮（✕ 或 ←），点击后回到二级菜单
+      （关闭三级 → 恢复二级，且一级菜单保持贴合）。
+    - 该返回键位置、大小与二级菜单右侧关闭键保持一致，保证手感统一。
+
+2.6 复用原则（重要）
+    - 二级菜单里“颜色选择”只有一套实现：openColorPicker(which)。
+      样式面板取字色、表格底色/边框色、标签色、主题色全部复用它，
+      禁止另写取色器（曾因重复实现 rgb2hsv 同名不同参互相覆盖，取色错乱）。
+    - 主题色场景：openColorPicker('theme') + 钩子 CP_THEME_HOOK，
+      面板形态改为圆角抽屉 + 把手，实时预览、节流保存，关闭时清空钩子。
+    - 其它文字编辑界面（正文、标题、表格单元格、动态编辑器）下方的
+      一级工具栏 + 二级面板逻辑可直接搬用，不要复制出第二套实现。
+
+■ 3. 左右滑动分页逻辑
+
+3.1 数据模型
+    state.modules 是有序模块名数组；每个模块对应一“页”。
+    阅读器：每页一个 .reader-page，横向排列在 #readerTrack，data-m=模块名。
+    编辑器：每个模块一个 .fs-page，横向排列在 #fsTrack；只有当前页里放真实 #fsBody。
+
+3.2 手势本体
+    - 使用原生 scroll-snap：pager{overflow-x:auto; scroll-snap-type:x mandatory;
+      -webkit-overflow-scrolling:touch}；page{scroll-snap-align:center; flex:0 0 100%}。
+    - 不自己接管拖拽位移（曾用 overlay 1:1 拖拽层，手感与原生不一致、且会吞掉点击），
+      原生滑动 + scroll-snap 才是最终方案。
+    - 编辑器额外用 bindModuleSwipe 兜底“快速甩动”：touchmove 中
+      |dx|>70 且 |dx|>|dy|*1.6 判定为翻页，直接跳相邻模块。
+    - editorCanSwipe() 是编辑器翻页的闸门：有选区、焦点在可编辑 .tx 内、
+      任一二/三级面板展开、插入菜单展开时，一律不翻页（避免和选字/输入打架）。
+
+3.3 停稳判定（关键）
+    afterScrollSettles(pager, fn)：每 90ms 采样一次 scrollLeft，
+    连续两次变化 <1px 才认为停稳，然后执行 fn。不要用固定 setTimeout 猜动画结束。
+
+3.4 编辑器“原地换页”
+    switchEditorModuleInPlace(idx)：停稳后，把旧的 #fsBody 取下，
+    旧页还原为只读预览（editorPageHTML / pageHTML 的 view 版），
+    新页清空后把真实 #fsBody 插进去，不改 scrollLeft。
+    这样能连续滑动多页，不会每滑一页就整屏重建、也不会跳回原位。
+
+3.5 阅读器
+    - #readerPager 原生 scroll-snap，页面由 renderReader() 一次性铺满。
+    - pagerGoTo(pager, idx, smooth)：跳页统一入口；非平滑模式先临时关闭
+      scrollSnapType 再设 scrollLeft，下一帧恢复，避免吸附把定位弹回去。
+    - 点击模块标签同走 pagerGoTo + tabIndicatorTo，不要直接改 scrollLeft。
+
+
+3.6 二级栏目分页与一级栏目的滑动优先级（新增，2026-10-31）
+
+  场景：一级栏目 = 底部导航（发现 / 动态 / 通知 / 我的）；
+        二级栏目 = 标题栏标签（动态：广场/互动/扩列/问答；通知：互动/私信/系统）。
+        二级栏目属于它所在的那一个一级栏目，二者是“父页面 / 子分页”的关系。
+
+  规则（务必按此实现，用户明确要求）：
+  (1) 横向滑动优先作用在“二级栏目”上：先切换二级栏目内容。
+  (2) 只有当二级栏目已经滑到尽头（第一页再往右、最后一页再往左），
+      继续滑动才传递给“一级栏目”，即切换底部导航对应的整屏页面
+      （发现 / 动态 / 通知 / 我的）。
+  (3) 二级栏目的切换必须是 1:1 跟手的滑动分页，不允许“点一下才换”。
+
+  实现方式（section pager）：
+  - 结构：.sec-wrap（touch-action:pan-y; overflow:visible）
+            > .sec-track（display:flex; will-change:transform）
+              > .sec-page × N（flex:0 0 100%）
+    .home-pane 设 overflow-x:hidden 负责横向裁切，竖向仍由它负责滚动。
+  - 位置：track.style.transform = translateX(-idx*W)，W = wrap.clientWidth；
+    拖动时 off = -cur*W + dx，并 clamp 到 [-(N-1)W, 0]。
+  - 手势判定：位移 <10px 视为未定向；|dy| >= |dx| 直接放弃（交给页面竖向滚动）。
+  - 到达端点判定：cur >= N-1 且 dx<0，或 cur <= 0 且 dx>0 → 进入 chain 模式：
+      * 置 window.__homeChaining = true（阻止一级栏目的重绘打断手势）；
+      * preventDefault，把位移直接写进 #homeBody.scrollLeft
+        （base - dx，clamp 到 [0, max]），实现“接着滑一级栏目”的 1:1 跟手；
+      * 松手时把 #homeBody 吸附到最近的整页：scrollTo({left: i*W, behavior:'smooth'})，
+        260~280ms 后复位 __homeChaining。
+  - 未进入 chain 时：松手按位移阈值判定翻页，|dx| > W*0.16 认为要翻页，
+    方向由 dx 正负决定；翻页用 transform .28s cubic-bezier(.33,1,.68,1) 收尾。
+  - bindHomePager() 的防抖回调必须先检查 window.__homeChaining：
+    若正在链式滑动，则 220ms 后再试，绝不能在手指还按着时重绘整页。
+  - 二级栏目点击必须真的换页：点击处理只调 gotoSection(kind, idx, true)，
+    由它移动 .sec-track 并同步 .ht-ind；不要用“重新 render 整个一级栏目”代替，
+    否则会出现“标签变了、内容没变”的假切换。
+  - 各分页内容一次性全部渲染（所有二级栏目页都建好），滑动时只改 transform，
+    不重新渲染，否则会卡顿、丢手势。
+  (4) 手势必须挂在「整屏页 .home-pane」上，不能只挂在内容容器上，
+      否则用户在标题栏与内容之间的空白处起手时，仍然由原生横向滚动直接切一级栏目。
+      做法：track.closest('.home-pane') 作为 host 绑定 touchstart/move/end；
+      标题栏 .ht-tabs 自身需要横滑，touchstart 里遇到 closest('.ht-tabs') 直接放弃。
+  (5) 禁止原生横向滚动抢手势：
+      .home-pane.has-sec { touch-action: pan-y }   /* 有二级栏目时只允许竖向原生滚动 */
+      .ht-tabs { touch-action: pan-x }             /* 标题栏自己横滑 */
+      动态页、通知页在渲染时给对应 .home-pane 加 has-sec 类。
+      这样横滑永远不会先被 #homeBody 的 scroll-snap 吃掉，一级栏目只由代码切换。
+  (6) chain 期间必须临时关闭一级分页器的吸附：
+      homeBody.style.scrollSnapType='none'，松手吸附完成前恢复 ''（回到样式表规则），
+      否则 scroll-snap 会在拖动过程中把 scrollLeft 拽回整页，表现为“滑一点就回弹”。
+  (7) 一级栏目切换的合法入口只有两个：
+      ① 二级栏目到端点后的继续滑动（chain）；
+      ② 点击底部导航。
+      除此之外任何地方都不应直接改 #homeBody.scrollLeft。
+  (8) 【一次手势只走一格】松手后 next = cur + (dx<0 ? +1 : -1)，
+      只允许前进/后退一个二级栏目，绝不允许按位移距离跨越多个栏目。
+      原因：用户要的是“逐一滑动按顺序展示”，跳多格会让内容与预期错位。
+  (9) 【监听唯一性】bindSecPager 只能给每个 .home-pane 绑一次
+      （host._secKind 标记），内部通过 document.getElementById('feedTrack'/'notifyTrack')
+      动态取当前 track。若每次渲染都往同一个 host 上再绑一遍监听，
+      旧监听仍持有已经脱离文档的旧 track，一次手势会触发多份逻辑，
+      表现为“从第一个栏目一滑就跳到最后一个栏目”。
+  (10) 【翻页冷却】gotoSection 之后写 host._secLock=Date.now()，
+      touchstart 发现距上次翻页 <340ms 时直接忽略，
+      防止 touchend 抖动/连点造成连续翻页。
+  (11) 点击栏目与滑动的区别：
+      - 点击：允许直接跳到目标栏目（点击即目标页），下划线动画只要保证
+        目标栏目最终落在可视范围内即可（keepTopIndVisible）。
+      - 滑动：只能一格一格地前进/后退，不允许跳跃。
+
+
+
+■ 4. 顶部模块高亮（tab 指示器）逻辑
+
+4.1 结构
+    .tab-ind 是一个绝对定位的色块（背景 var(--acc)），位于标签条内部，
+    通过在标签之间平移 + 改宽来指示当前模块。阅读器 #readerTabs 与编辑器
+    #fsTabs 共用同一套函数，按钮类分别是 reader-tab / fs-tab。
+
+4.2 首次定位不动画
+    layoutTabIndicator(box, btnClass)：若 .tab-ind 不存在则新建，
+    首次直接写 transform 并强制 reflow（getBoundingClientRect），再恢复 transition，
+    保证“第一次出现时不是从左上角飞过来”。
+
+4.3 滑动中实时跟随（interpTabs）
+    每帧用 pager.scrollLeft/clientWidth 得到浮点页码 f，
+    在相邻两个标签之间线性插值：宽度、left、translateX 同时插值，
+    并调用 followIndX 让标签条自身滚动跟随（内容坐标 offsetLeft 计算）。
+    同时按 Math.round(f) 切换 .active 类。
+    注意：这里只做“跟随”，不做布局重排；重排会导致手势中断。
+
+4.4 点击标签
+    tabIndicatorTo(box, cls, btn, animate)：
+      先让指示器平滑移动到目标（.24s cubic-bezier(.33,1,.68,1)），
+      再执行内容切换，避免“先换内容、指示器才飞过去”的错位感。
+
+4.5 停稳后校正
+    keepIndVisible(box, animate)：用 getBoundingClientRect 判断指示器是否
+    出了标签条的左右可视区（留 18px 内边距），必要时用 animateTabScroll
+    以 rAF + easeOutCubic 滚动标签条（不要用 scrollIntoView，会和横向分页抢滚动）。
+
+4.6 状态保持
+    renderEditorTabs / renderReader 重绘前先记住 box.scrollLeft，重绘后写回；
+    .tab-ind 元素本身跨重绘复用（不要随 innerHTML 一起销毁），否则会出现闪烁。
+
+
+4.7 顶部二级栏目的下划线指示器（.ht-ind，新增 2026-10-31）
+
+  与模块高亮 .tab-ind 是同一套思路，只是表现形式不同（细下划线而非整块高亮）：
+  - 结构：.feed-tabs.ht-tabs（position:relative） > .ht-tab × N + .ht-ind
+    .ht-ind { position:absolute; left:0; bottom:2px; height:3px;
+              border-radius:2px; background:var(--acc);
+              transition: transform .26s cubic-bezier(.33,1,.68,1),
+                          width     .26s cubic-bezier(.33,1,.68,1) }
+  - 首次定位 layoutTopInd(box)：新建指示器时先写 transform 并强制 reflow，
+    再恢复 transition，保证第一次出现不会从最左侧飞过来。
+  - 点击切换 topIndTo(box, btn, true)：宽度取 btn.offsetWidth，
+    位置取 btn.offsetLeft，先滑动指示器再换内容。
+  - 滑动过程中 interpTopInd(tabs, f)：
+    f = -off / W（浮点页码），在相邻两个栏目之间线性插值，
+    **宽度和位置同时插值**（宽度随百分比变化），
+    同时 keepTopIndVisible(tabs, x, w) 保证高亮始终落在栏目条可视范围内
+    （内边距 20px，超出就把 tabs.scrollLeft 拉过去）。
+  - 栏目文案字号 17px、无胶囊底色背景，选中项用主题色 var(--acc)。
+  - 顶部标题栏不要下边缘描边（.home-top{border-bottom:none}）。
+
+■ 5. 块（词块）与编辑/预览统一结构
+
+5.1 单一出口 blockHTML(block, mode, opts)
+    <div class="blk view-block" data-id data-block data-type data-mode="edit|view">
+      <div class="gutter"><div class="handle">6 个点</div></div>
+      <div class="body view-content">…blockInnerHTML(block, mode)…</div>
+      [✎ 编辑按钮（仅 view 且 opts.mod 且非 noEditBtn）]
+    </div>
+    - edit 态：有 gutter/handle、内容 contenteditable=true、可见文本框、工具栏可用。
+    - view 态：.gutter display:none、无 contenteditable、无文本框底纹。
+    - 内容生成同样单一出口 blockInnerHTML(b, mode)：文本/标题/表格/文件四种块，
+      两种模式 DOM 结构一致，只有 contenteditable 与末尾空行占位 <p class="tail"> 的差别。
+    - 禁止再写“预览一套 DOM、编辑一套 DOM”，这是历史上反复出问题的根源。
+
+5.2 分页页面装配单一出口 pageHTML(mod, mode, opts)
+    editorPageHTML / readerPageHTML / viewHTML 都必须复用它。
+
+5.3 空态
+    模块无内容显示“（此处没有内容）”；世界概览是固定信息页（编辑时不进正文，
+    阅读时显示信息卡，编辑标签页里是表单）。
+
+■ 6. 数据与本地存储键（均为 localStorage）
+
+  dsh.worlds            世界观注册表 [{id,name,t,owner,visibility,state}]
+  dsh.activeWorld       当前世界观 id
+  dsh.users             账号列表 [{u,p,uid,admin?}]
+  dsh.session           当前登录用户名（存的是用户名字符串，改名要同步改）
+  dsh.devId             设备指纹
+  dsh.feed              动态列表
+  dsh.notify            通知/公告（上限 400 条）
+  dsh.ui                界面配置 {mode: light|dark|black|system, acc: #rrggbb}
+  dsh.writeLog          全局写作日志（热力图）
+  dsh.writeDay.<worldId> 按世界统计
+  dsh.chars.<worldId>   字数基线
+  dsh.draft.*           编辑器草稿/快照
+
+  约定：作品的作者归属一律用 UID（w.owner = uid），显示名通过 worldAuthor(w)
+  反查账号表，回退 ownerName；绝不把用户名直接当作者标识存。
+
+■ 6.5 主页作品卡片封面比例（2026-11-24 新增）
+
+  .disc-cover 是主页「发现」页作品卡片的封面区（世界 / 人物 / 故事三种卡片共用）。
+  现行：aspect-ratio: 16/9; height:auto; overflow:hidden
+  （卡片与预览界面【统一】为 16:9，v34 定稿）
+
+  历史：v29 之前是固定 height:92px，导致比例随屏幕宽度浮动：
+    屏宽 360 → 1.74:1 ; 393 → 1.92:1 ; 414 → 2.03:1 ; 430 → 2.12:1
+  同一张封面在不同手机上构图差异明显，故改为按宽度定高。
+  比例演进（反复调整过，记下来避免来回试）：
+    v29 全部 16:9 → v31 全部 4:3 → v32 全部 16:9
+    → v33 卡片16:9 + 预览4:3（分设）→ v34 全部 16:9（定稿）
+  现行（v34，最终）：卡片封面 .disc-cover 与预览封面 .pv-hero 均为 16:9。
+    393 屏下：卡片高约 99px、预览高约 205px。
+  结论：16:9 在两种场景都够用，统一后代码更简单、观感更一致。
+  若将来又觉得需要分开，卡片改 .disc-cover、预览改 .pv-hero，互不影响。
+
+  实现要点：
+  - 封面用的是 background-image + background-size:cover，
+    不是 <img> 标签，所以改比例只重新裁切、不会拉伸变形。
+  - 必须保留 overflow:hidden，避免内容溢出圆角框。
+  - coverFly() 通过 getBoundingClientRect() 动态读尺寸，改比例无需同步修改它。
+
+  想调比例时：卡片改 .disc-cover、预览改 .pv-hero（当前两者都是 16/9，共 4 处）。
+  不要退回固定 height —— 那会重新引入「不同屏宽构图不一致」的问题。
+
+  【预览界面封面 .pv-hero 同为 16:9（v34）】
+  作品详情页（世界观 / 人物 / 故事）的顶部封面用 .view-content .pv-hero，
+  它与卡片封面 .disc-cover 比例一致（均为 16:9），从卡片点进详情时构图连贯。
+  历史问题（v30 修复）：
+    · 有封面时模板里写死内联 height:200px；无封面占位块是 height:140px；
+    · 两者比例差很多（393 屏下 1.82 vs 2.61），且页面在"有/无封面"间切换时高度会跳。
+  现行：
+    .view-content .pv-hero{width:100%!important;aspect-ratio:16/9;height:auto!important;
+      display:block;border-radius:12px;margin:0 0 14px;object-fit:cover;
+      max-height:none;overflow:hidden;…}
+    .pv-hero.pv-ph / .pv-hero.pv-ph.pv-ph-char 同样 aspect-ratio:16/9;height:auto
+  要点：
+    · 必须保留 !important —— 模板里的 img 仍可能带内联 height；
+    · 占位块也要跟主图同比例，否则有无封面时页面高度不一致、切换会跳；
+    · 加 overflow:hidden，避免图片溢出圆角；
+    · coverFly() 用 getBoundingClientRect 动态取尺寸，改比例无需动它。
+
+■ 6.6 卡片进入详情的转场动画（2026-11-25 新增，v35）
+
+  需求（用户原话拆解）：
+    1) 点击作品卡片时，卡片的【非图片部分】先渐变为纯色；
+    2) 该纯色填充整个页面，【优先级在顶栏之下】；
+    3) 原顶栏渐变为预览界面的顶栏；
+    4) 卡片图片移动到预览界面中图片原本应在的位置；
+    5) 【图片与顶栏优先级一致】。
+
+  层级设计【v38 大改，务必按此实现】：
+  ★ 填充层必须放在 .home-view【内部】，不能用 body 层 + 900 附近的数值。
+  原因：主页顶栏(.home-top z-index:8)和底栏(.home-nav)都在 .home-view 内部，
+        它们的 z-index 只在本层叠上下文内比较，外部数值压不住也盖不着。
+        · 若填充层放 body 且 < 900 → 被主页整层盖住，什么都看不到（v35 的错）；
+        · 若放 body 且 > 900 → 会连顶栏和底栏一起盖住，违反"底栏不受影响"。
+  现行结构（都在 .home-view 内部）：
+    .home-body 内容   无 z-index（最底）
+    .ct-fill    z-index:6   ← 卡片底色层，盖住内容
+    .home-nav   z-index:7   ← 底栏，压住底色层（用户明确要求底栏不被覆盖）
+    .home-top   z-index:8   ← 顶栏，最高
+  图片 .ct-cover 仍在 body 层 z-index:906（高于 .reader-view 905），
+  因为图片要跟预览界面里的图做无缝衔接，必须浮在整层之上。
+  验证链：内容 < 6(底色) < 7(底栏) < 8(顶栏) → 顶栏底栏都不被卡片底色覆盖。
+    ★ v35 踩的坑（用户反馈"完全看不见动画"）：
+      最初把填充层写成 880，低于主页 900 —— 整个动画被主页盖住，什么都看不到。
+      后来又试过把图片写 999，会盖住顶栏，同样违反需求。
+      结论：这个功能的层级区间很窄，动之前先把四条 z-index 列出来对照。
+
+  ★★ 时序同样关键（v36 修正，比层级更容易错）★★
+  v35 的做法是"先打开预览界面，再播动画"，结果：
+    .reader-view 带不透明底(#f7f8fa / 905)，一打开就把主页连同填充层全盖住，
+    用户看到的就是"点了卡片直接跳转"，没有任何动画。
+  正确顺序（现行）：
+    1) 在主页之上播放：卡片非图片部分渐变纯色（140ms）
+    2) 纯色从卡片位置扩张铺满全屏（200ms）—— 此时预览界面【还没打开】
+    3) 纯色铺满后，才调用 done() 真正打开预览界面
+    4) 双 rAF 等布局完成，再取 heroSelOf(kind) 的坐标（早了坐标不准）
+    5) 图片飞入 + 顶栏淡入 + 收尾淡出
+  口诀：**先动画，后开界面**。反过来就一定看不见动画。
+
+  ★ v38：三部分必须【完全并行】，不要串成流水线 ★
+  需求：底色覆盖、图片动画、顶栏渐变替换，三者同时开始、同时结束。
+  v37 的做法是串行（先变色 160ms → 再铺满 200ms → 再飞图 280ms → 再顶栏 160ms），
+  总时长 760ms 且每一段都在等前一段，观感很拖。
+  现行（并行，TOTAL=260ms —— v39 再提速）：
+    三条动画在【同一个 requestAnimationFrame】里一起启动：
+      A 底色：opacity 0→1 同时 left/top/width/height 扩张到 100vw/100vh，圆角归零
+      B 图片：从第一帧就开始 scale(1.06) 上浮；
+              中途拿到预览界面里的目标坐标后，用剩余时间飞过去
+      C 顶栏：原 .reader-top 先置 opacity:0，打开界面后同元素淡入到 1，
+              形成"渐变替换"的观感
+    唯一串行的只有"打开预览界面"这一步，安排在 TOTAL*0.5 时（底色已铺满），
+    否则不透明底会盖住动画。
+  要点：三条动画用同一 TOTAL 和同一条 easing（cubic-bezier(.4,0,.2,1)），
+        这样它们才会"同时结束"，而不是各自为政。
+
+  ★★ v40：界面"提前闪现"的真正原因 —— 隐藏必须在 done() 之前 ★★
+  症状（用户反馈）：动画只播一半就跳到界面。
+  根因：v39 写成 "先 done() 打开界面，再在双 rAF 里隐藏 readerView"。
+        done() 之后到隐藏执行之间隔着两个 rAF，那几帧里 .reader-view 是可见的
+        —— 用户看到的就是"动画播一半，界面突然顶上来"。
+  正确顺序（现行，务必保持）：
+      ① rv.style.transition='none'; rv.style.opacity='0'; rv.style.visibility='hidden';
+      ② if(done) done();          ← 先隐藏，再打开
+      ③ 打开后双 rAF 内再压一次 opacity=0 并把 visibility 恢复成 visible
+         （保持 visible 才能取到 hero 的真实坐标，只是全透明看不见）
+      ④ 动画播完：rv 淡入（140ms）+ 转场层淡出（140ms），并清掉 visibility
+  口诀：**先隐藏，后打开**。反了就会闪现，且很难从代码上看出问题。
+
+  ★★★ v41：必须是一条连续动画，不能"两段拼起来" ★★★
+  用户的感觉非常准："看着像两段动画拼在一起"。原因就是真的分了两段：
+    v40 的做法：图片先 scale(1.06) 上浮 → 中途打开界面 → 再让图片飞向目标。
+    两次 transform/left-top 分批启动，中间必然有一次顿挫，视觉上就是拼切。
+  根因：图片的终点坐标只有在预览界面打开后才能测到，所以"不得不"分两段。
+  正解：把"打开界面"提前到点击瞬间，用 opacity:0 + visibility:hidden 静默打开，
+        立刻同步测出 hero 坐标，然后让图片【一条 transition 从起点直达终点】。
+  现行结构（整段只有一个节奏 TOTAL=380ms）：
+    点击瞬间
+      ├─ 静默打开界面（透明不可见）
+      ├─ 同步 getBoundingClientRect 测出终点
+      ├─ void offsetWidth 强制 reflow，锁定所有起点值  ← 关键，缺这一步会退化成两段
+      └─ 同一帧写入三个目标值：
+           底色 left/top/width/height → 0/0/100vw/100vh
+           图片 left/top/width/height → 终点坐标（只写这一次）
+           顶栏 .home-top 淡出 + .reader-top 延迟淡入
+  自检标准（改完必查）：
+    coverEl2.style.left 赋值次数必须是 2 次（起点 1 + 终点 1）；
+    若出现第 3 次，说明又在途中改了目标 → 一定会看到拼切感。
+
+  ★ v40：图片必须与底色"同一毫秒到位" ★
+  早期写 var rest=TOTAL*0.45，而底色是从 0ms 跑满 TOTAL，
+  于是图片会比底色早 20~40ms 停止移动，观感不同步。
+  现行：var elapsed=TOTAL*0.45; var rest=TOTAL-elapsed;
+        这样 图片结束时刻 = elapsed+rest = TOTAL，与底色完全一致。
+
+  ★ v40：顶栏渐变是两个元素在交叉淡入淡出 ★
+  主页顶栏 .home-top（.home-view 内，z-index:8）
+  预览顶栏 .reader-top（.reader-view 内）
+  它们是两个不同元素，不能只操作其中一个：
+    · 0ms      主页顶栏 opacity 1→0（用时 TOTAL*0.55）
+    · 打开界面后 预览顶栏先置 0，再用 TOTAL*0.45 淡入到 1
+    两者时间上交叉重叠，观感就是"同一个顶栏变成了预览顶栏"。
+  常见错误：只把 .reader-top 淡出再淡入（其实是同一个元素自己闪烁），
+           或者只做一边，导致中间有一段"没有顶栏"的空窗。
+
+  ★★★ v37 补记：改时序必须改【两个地方】，别只改一个 ★★★
+  "先动画后开界面"这个要求同时涉及：
+    ① cardTransition 里 done() 的调用位置（要放在纯色铺满之后）
+    ② navViaCard 里是否提前调了 openReader/openPreview（必须删掉提前调用，只留 go()）
+  v36 只改了 ①，漏了 ② —— navViaCard 仍在开头直接 openPreview，
+  于是界面照旧立刻打开、盖住填充层，用户反馈"点卡片没有任何动画"。
+  排查技巧：搜 "openPreview(" 与 "openReader("，确认它们在 cardTransition 之前
+           一次都没被调用过。
+
+  ★ 几何兜底（v37 新增，避免"静默跳过动画"）★
+  cardTransition 开头原本是 if(cr.width<1) { finish(); return; }：
+  一旦卡片不在视口内、或刚渲染布局未完成，就静默跳过动画直接跳转，
+  而且没有任何提示，极难排查（本次就因此卡了很久）。
+  现行：尺寸为 0 时先用 offsetWidth/offsetHeight 兜底，
+        仍拿不到才放弃；cardR 同理。
+  教训：**任何"静默 return"都要掂量一下** —— 动画类功能静默失败时，
+        用户只会说"没反应"，很难反推到原因。
+
+  时间线（总约 760ms）：
+    0ms     非图片部分渐变为卡片主色（140ms）
+    160ms   纯色从卡片位置展开铺满全屏（200ms 改 left/top/width/height + 圆角归零）
+    360ms   图片飞向 heroSelOf(kind) 指向的目标位置（280ms）
+    640ms   顶栏淡入（160ms）
+    尾部     填充层与图片一起淡出，真实界面接管
+
+  实现要点：
+  - 卡片主色取自 .disc-card 的 backgroundColor，取不到退到封面背景色，再退到 --acc。
+  - 图片载体用【克隆 div + background-image】而不是 <img>：
+    原卡片封面是 background-image 实现，克隆后可直接复用。
+  - 必须隐藏原卡片的 .disc-meta 与 .disc-cover（它们"已经变成"填充层），
+    结束后在 finish() 里恢复，否则返回列表时卡片是隐形的。
+  - 全流程用 try/catch 包裹，任何异常都立即 finish() 并放行跳转，绝不能让动画挡住导航。
+  - __cardNavBusy 防连点重复触发。
+  - 展开用改 left/top/width/height 而非 transform:scale，避免文字/边缘模糊。
+
+■ 6.7 退出预览的倒放动画（2026-11-25 新增，v42）
+
+  需求：点返回时把 6.6 的进入动画【倒放】一遍。
+  实现：cardTransitionBack(kind, id, done)，与 cardTransition 严格对称：
+
+    | 元素 | 正向（进入）           | 倒放（退出）           |
+    |------|------------------------|------------------------|
+    | 底色 | 卡片尺寸 → 100vw×100vh | 100vw×100vh → 卡片尺寸 |
+    | 图片 | 卡片封面位 → 预览 hero 位 | 预览 hero 位 → 卡片封面位 |
+    | 顶栏 | 主页顶栏淡出→预览顶栏淡入 | 预览顶栏淡出→主页顶栏淡入 |
+
+  对称性必须保持的三点（改一边就要同步改另一边）：
+    1) TOTAL 都是 380ms —— 不一致会让进出快慢不同，很别扭；
+    2) 都是单段动画：coverEl2.style.left 只赋值 2 次（起点+终点）；
+    3) 都先 void offsetWidth 强制 reflow，锁定起点值。
+
+  退出流程的关键顺序（和进入时"先隐藏后打开"对称）：
+    ① 先把主页渲染好并 showHome(_tab) 定位到原 tab，但此时被转场层遮住；
+    ② 预览界面立刻 opacity:0 + visibility:hidden，让转场层接管；
+    ③ 一条动画跑完（底色缩回卡片 + 图片飞回 + 顶栏交叉）；
+    ④ 动画结束后才真正切到主页、移除预览界面，再淡出转场层。
+    这样用户全程看不到"跳页"，只看到动画收入卡片。
+
+  降级策略（必须保留，否则会出怪问题）：
+    - 目标卡片不在 DOM（用户已切到别的板块）→ 不播动画，直接返回；
+    - 卡片存在但已滚出视口 → 同样不播（让它飞向屏幕外很难看且误导）；
+    - 多级预览栈 __pvNav 内有内容时 → 走原逐级返回逻辑，不播倒放
+      （否则会连续播放多次动画）。
+
+■ 6.8 倒放动画的两个致命前提（v43 补，踩过才知道）
+
+  现象：v42 加了 cardTransitionBack，但用户反馈"返回还是看不见动画"。
+  两个独立原因，任一都会让动画消失：
+
+  (1) 【布局未就绪】返回时刚调用过 showHome() 把主页重新挂上，
+      此刻卡片的 getBoundingClientRect() 全是 0。
+      cardTransitionBackRun 头部有 if(cr.width<1){ finish(); return; }，
+      于是直接静默退出 —— 表现就是"没有动画"。
+      解法：外层包装 cardTransitionBack() 用双 rAF 延迟 120ms 兜底后再执行，
+           确保 showHome 完成渲染布局、卡片有真实坐标。
+      注意：不能写成"函数递归自调用"来延迟 —— 那样 started/finished 状态
+            在两次调用间会丢失，done 可能被执行两次。必须用独立的外层包装。
+
+  (2) 【遮挡顺序反了】层级关系：.home-view(900) 在 .reader-view(905) 之下，
+      主页本来就一直被预览界面遮住。
+      若在隐藏 .reader-view 之前没有别的层盖住主页，
+      一旦 rv.opacity=0，底层主页立刻露出来 → 用户先看到主页闪一下、
+      再看到转场层，观感就是"没有动画"。
+      解法：先让转场层（#ctFill）铺满全屏且不透明，强制 reflow，
+            再隐藏 .reader-view。这样全程用户看到的都是转场层。
+      口诀：**先盖住，再撤走**。（与进入时的"先隐藏，后打开"正好互为镜像）
+
+  新增降级判断（保留）：
+    · 目标卡片不在 DOM（用户切了板块）→ 不播，直接返回
+    · 多级预览栈 __pvNav 有内容 → 走原逐级返回，避免连续动画
+
+■ 6.9 主页顶栏必须排除在"隐藏范围"之外（v44）
+
+  用户要求：底色铺满全屏时不要把主页完全隐藏，
+            顶栏要排除在隐藏范围之外，保持可见。
+
+  层级本身已经保证这一点（在 .home-view 内部比较）：
+    .home-body 内容   无 z-index（最底）
+    .ct-fill   6      卡片底色层
+    .home-nav  7      底栏
+    .home-top  8      顶栏
+  所以底色层压不住顶栏和底栏，它们天然可见。
+
+  ★ 但 v42/v43 犯了相反的错：代码里主动把 .home-top 的 opacity 淡出到 0，
+    等于人为把顶栏隐藏了 —— 明明层级已经能保证可见，多此一举。
+    已在 v44 移除全部 htopEl 相关操作（正向和倒放都清掉了）。
+
+  现行做法：
+    · 主页顶栏 .home-top 全程不动，保持原样可见；
+    · 正向结束、预览界面淡入时，由层级自然盖住主页顶栏
+      （.reader-view 905 > .home-view 900），预览顶栏随之出现，
+      形成"接管"而非"淡出再淡入"；
+    · 倒放时预览界面撤走，主页顶栏自然露出，同样不需要操作它。
+    · 预览顶栏 .reader-top 仍保留淡入/淡出（它在预览界面内部，属于该被替换的部分）。
+
+  一句话：**能用层级解决的，不要用 opacity 去画蛇添足。**
+  遮挡关系已经由 z-index 决定时，再叠一层透明度动画只会让画面变脏。
+
+  ★★★ v45：真正的元凶是 hideHome()，不是 opacity ★★★
+  用户反馈"动画播放过程中顶栏依旧被隐藏"。v44 已经删掉了所有 opacity 操作，
+  但仍然消失 —— 因为真正的原因是：
+    openPreview() 开头调用了 hideHome()，把 .home-view 设成 display:none
+    （第 13260 行附近，注释还写着"必须关闭首页"）。
+    .home-top 在 .home-view 内部，父容器 display:none → 顶栏整个不渲染。
+    这时候无论怎么调 opacity 都没用，元素根本不在渲染树里。
+  （顺带：那条注释说 ".home-view(900) 高于 .reader-view(890)" 已经过时，
+    实际 reader-view 是 905，比 900 高，并不需要靠 hideHome 来避免遮挡。）
+
+  解法：顶栏替身层（v49/v50 修正为【完整克隆 + 正确时机】）
+
+  ★ 一、不要只拷 innerHTML，也不要给 .ct-topbar 自定义 display/padding ★
+    v45~v48 是"新建 div + 拷 innerHTML + 自己写 display:flex/padding:0"，
+    结果返回动画期间顶栏布局明显不对：
+      .home-top 内部是 .ht-layer{position:absolute;top:0;bottom:0;padding:12px 16px}，
+      外层再套 display:flex + padding，等于把 absolute 层当 flex 子项排布，内容挤歪。
+    现行：
+      topbarEl = htopSrc.cloneNode(true);      // 保留 class + 内联 height + 内部结构
+      topbarEl.classList.add('ct-topbar');      // 只用于定位与层级
+      topbarEl.style.position='fixed';          // 内联覆盖 .home-top 的 absolute
+      topbarEl.style.top/left/right='0px';
+      topbarEl.style.zIndex='903';
+      topbarEl.style.pointerEvents='none';
+      topbarEl.style.height = 实测高度 + 'px';
+    .ct-topbar 的 CSS 只保留定位相关，【绝不写 display/padding/align-items】，
+    这些一律由它带过来的 .home-top 类名决定。
+    优先级说明：内联 style 高于类选择器，所以 position/z-index 会覆盖；
+    未写内联的 display、padding、字体继续沿用 .home-top 原值 —— 正是所需。
+
+  ★★ 二、创建时机：必须在"主页被隐藏"【之前】完成克隆 ★★
+    v49 改成 cloneNode 后顶栏又消失了，原因是克隆放在 done() 之后：
+      done() → openPreview() → hideHome() → .home-view 变 display:none
+      → .home-top 的 getBoundingClientRect().height 变成 0
+      → if(height>0) 不成立 → 替身压根没创建。
+    现行顺序（两个方向都要遵守）：
+      正向：先 clone 替身 → 再 done() 打开预览界面
+      倒放：先 clone 替身 → 再隐藏 readerView
+    另：不要用 if(height>0) 当门槛，取不到尺寸时用 52px 兜底，
+        宁可高度略有偏差，也不能让替身整个消失。
+    层级 903 的选择理由：
+      · > .home-view(900)  → 主页被 display:none 后它仍能显示
+      · < .reader-view(905) → 预览界面淡入时能自然盖住它
+      · < .search-head(950) → 不影响搜索界面
+    动画结束后在 finish() 里移除替身，真正的 .home-top 随主页恢复显示。
+
+  要点：
+    · 克隆时要复刻 .home-top 的 flex 布局，否则内部按钮/标题排列会乱；
+    · 正反两个方向都要建替身（进入和退出期间主页都可能不可见）；
+    · 替身必须 pointer-events:none，避免挡住动画期间的点击判定。
+
+■ 6.10 预览返回动画有【两处】绑定，别只改一处（v46）
+
+  症状：人物 / 故事有返回动画，世界观没有。
+  原因：三个界面共用同一个 #readerBack 按钮，但 onclick 在两个不同地方各自重新绑定：
+    行 13355  在 openPreview() 内   → 服务「人物 / 故事」
+    行 14573  在 renderReader() 内  → 服务「世界观」
+  后绑定的生效。v42~v45 只在 openPreview 那处加了 cardTransitionBack，
+  所以只有人物和故事有动画。
+
+  另一处差异（容易漏）：
+    openPreview 有参数 kind / id，可直接传给 cardTransitionBack；
+    openReader/renderReader 【没有】 __pvKind / __pvId，
+    世界观的身份要自己取：var wid = activeWorldId();
+    再拼选择器 '.disc-card[data-open-world="'+wid+'"]' 确认卡片存在。
+
+  修改这类"共用 DOM 的多视图"逻辑时的自检清单：
+    ① 全局搜 document.getElementById('readerBack') / '#readerBack'.onclick，
+       数一下有几处绑定；
+    ② 逐个确认每个绑定是否都走了新逻辑；
+    ③ 各视图的身份来源是否不同（参数 vs 全局状态变量）；
+    ④ 都要有"找不到目标卡片就降级"的兜底。
+
+■ 6.11 卡片动画的节奏、进度与圆角（v47，改动画时必须同步）
+
+  【重要约定】用户明确要求：
+    以后提到"卡片动画"，三个类别（世界观 / 人物 / 故事）必须【同步修改】。
+    它们的返回入口分散在两处（见 6.10），改一处容易漏另一处。
+
+  (1) 进度百分比 ctStartProgress(dur, label)
+      .ct-prog 固定右下角，z-index:960（高于图片 906，始终可见），
+      pointer-events:none 不挡点击，等宽数字 tabular-nums 避免跳动。
+      内部同样用 setTimeout 逐帧（与项目其他动画一致，不依赖 rAF），
+      返回 stop()，动画收尾时调用，显示 100% 后淡出并移除。
+      正反两个方向都接入。
+
+  (2) 缓动方向按进出区分 —— 这是有意的，不要统一成同一条曲线
+      进入（expand）：cubic-bezier(.55,0,.85,.36)  → ease-in  先慢后快
+      退出（collapse）：cubic-bezier(.22,.61,.36,1) → ease-out 先快后慢
+      判断 ease-in / ease-out 的简易办法：看第一次控制点的 y 值
+        y1≈0    → 起步慢（ease-in）
+        y1≥0.5  → 起步快（ease-out）
+
+  (3) 底色圆角必须与尺寸同步渐变（用户特别强调"四角慢慢贴合成卡片圆度"）
+      .disc-card 的圆角是 12px，全屏状态是 0px：
+        进入：12px → 0px（四角逐渐摊平、铺满全屏）
+        退出：0px → 12px（整块纯色的四角逐渐收拢、贴合卡片圆度）
+      关键：border-radius 必须写进同一条 transition（'…,border-radius '+tr），
+            不能单独设 transition，否则会出现"尺寸到位了角还是方的"的错位。
+
+■ 6.12 目标坐标必须等布局稳定（v48，人物/故事专有问题）
+
+  症状（用户描述很准确）：
+    人物和故事的进入动画里，图片没有"一次性到位"，
+    而是先飞到某个位置、等顶栏和模块栏加载完之后又被拉动一下。
+
+  根因：预览界面是分层渲染的 ——
+    .reader-top（顶栏）与 .reader-tabs（模块栏）先后就位，
+    hero（大图）的位置随之移动。
+    若在 done() 之后【立刻】getBoundingClientRect，拿到的是中间态坐标，
+    图片飞到旧坐标后布局又变，于是被拉扯 —— 看起来就是"分两段"。
+
+  解法：连续两帧读到相同坐标才算稳定，最多 8 帧兜底
+    function measureHero(){ ... return {left,top,width,height,ok} }
+    function sameRect(a,b){ 各分量差 < 0.5px 即视为相同 }
+    循环 requestAnimationFrame，直到 sameRect(cur,prev) && cur.ok，
+    然后才调 startLayers() 建层并写目标值。
+  注意：世界观走 renderReader，没有模块栏弹出动画，所以问题只在人物/故事暴露。
+        修的时候三个类别都要验证一遍。
+
+  ★ 配套：模块栏动画不能用 max-height ★
+  .reader-tabs 原来的弹出动画是 max-height:0 → 120px，有两个副作用：
+    ① 展开过程中 offsetWidth/offsetLeft 被压缩，内部 .tab-ind 指示器
+       按错误宽度绘制 → "第一个模块栏高光底色指示有点问题"；
+    ② 布局在动画期间持续变化，hero 坐标跟着变，加剧上面说的拉扯。
+  改为只动 transform + opacity（240ms）：
+    @keyframes rtDrop{ from{opacity:0;transform:translateY(-10px)}
+                       to  {opacity:1;transform:translateY(0)} }
+  布局从第一帧就是最终态，指示器与 hero 坐标一开始就正确。
+
+  ★ 顺序陷阱：动画/测量必须在 pager.open() 【之后】★
+  模块栏的标签按钮是由 pager.open() 渲染出来的。
+  v47 把"测指示器 + 加动画类"放在了 pager.open() 之前 ——
+  那时按钮还不存在，offsetWidth 全是 0，指示器必然画错。
+  正确顺序：pager.open() 渲染 → layoutTabIndicator 测量 → 加 rt-in 动画类。
+
+■ 6.13 动画收尾的三段式：顶栏慢渐变 / 内容淡入 / 模块栏弹出（v51）
+
+  (1) 顶栏渐变要比整体动画【慢】，单独计时
+      整体动画 TOTAL=380ms，顶栏淡入用独立的 FADE=460ms。
+      理由：顶栏从"主页顶栏"变成"预览顶栏"是身份切换的视觉重点，
+      和整体动画同步结束会显得仓促；让它慢一档、拖出动画尾部，观感更从容。
+      实现：var FADE=460;  rtop.style.transition='opacity '+FADE+'ms …'
+
+  (2) 动画结束后内容要"淡入"，不能啪一下全出现
+      在动画结束的那一刻（TOTAL 到时），先把预览界面内需要晚出现的部分
+      设成 opacity:0，再各自延迟淡入：
+        .reader-page   → opacity 0→1，260ms，延迟 40ms
+        .reader-tabs   → opacity 0→1，240ms，延迟 20ms
+      顶栏不在其中（它有自己更慢的 FADE）。
+      要点：必须 transition='none' 写 0 → 强制 offsetWidth → 再写 transition 和 1，
+            否则同帧赋值会被合并，淡入不生效（本项目反复踩过这个坑）。
+
+  (3) 模块栏"从顶栏下沿向下弹出"
+      【不能用的两种做法】
+        · max-height 展开：会挤压内部 offsetWidth，.tab-ind 指示器按错宽度绘制
+          （v48 踩过），且改变布局会干扰 hero 坐标测量；
+        · clip-path：本项目已两次确认在该 WebView 合成层上绘制失效，绝不能用。
+      【现行做法】transform: scaleY(.01) → scaleY(1)，配 transform-origin:50% 0：
+        · 只走合成器，不碰布局，测量依然准确；
+        · 上沿固定贴着顶栏下沿、向下"长出来"，正是要的弹出感。
+        副作用：scaleY 会把内部文字纵向压扁，所以给每个 .reader-tab 加一个
+        反向的 rtUnSquash 动画（scaleY 100→1）来抵消，文字保持原样。
+      时长 320ms，cubic-bezier(.22,.95,.3,1)（带一点回弹感）。
+
+■ 6.14 动画收尾必须【硬切】，不要交叉淡变（v52，重要）
+
+  症状：动画完成后整个界面会闪一下。
+  根因：收尾时做了"新界面淡入(0→1) + 转场层淡出(1→0)"的交叉淡变，
+        中间必然存在两层同时半透明的时刻：
+          · 两层互相叠加，亮度先抬后落 → 视觉上就是"闪"；
+          · 新界面从 0 上升期间，底层的主页/顶栏替身会短暂透出来；
+          · 转场层若还带 display 延迟或动画排队，会再补一帧破绽。
+
+  ★★★ 真正的根因（v53 才查清）：visibility:hidden / display:none 会跳过栅格化 ★★★
+  v52 改成硬切仍然闪，说明"交叉淡变"只是表象，真正的元凶是：
+    · 早期用 visibility:hidden 隐藏 .reader-view；
+    · 而 .reader-view 本身是 display:none（未加 .show 时）。
+    这两种状态下浏览器【不做栅格化】——元素根本没有绘制缓存。
+    硬切到可见的那一帧，浏览器必须现场完整渲染整个预览界面
+    （顶栏 + 模块栏 + 正文 + 图片），开销集中在一帧 = 肉眼可见的闪。
+  （这和搜索遮罩预热时的结论完全一致：visibility:hidden 会跳过栅格化。）
+
+  【三层修复，缺一不可】
+  ① 不用 visibility:hidden 隐藏预览界面。
+     改用 opacity:0 + pointer-events:none —— 元素仍在渲染树、仍会被栅格化，
+     只是看不见、点不到。
+  ② 在动画进行到 TOTAL*0.35 时【提前把界面显示出来】：
+       rv.classList.add('show');   // display:flex 生效
+       rv.style.opacity='0';       // 仍然不可见
+       rv.style.pointerEvents='none';
+       void rv.offsetWidth;        // 强制本帧完成布局与栅格化
+     这样整个预览界面在动画期间就渲染并缓存完毕，
+     结束时只是把 opacity 从 0 提到 1，几乎零成本 —— 不会闪。
+     注意：这一步必须放在动画【中途】，等到收尾才做等于没预热。
+  ③ 收尾仍做"硬切"（transition='none' + opacity=1 + 同一帧移除转场层），
+     但因为栅格化已完成，这次硬切不会有可见跳变。
+     硬切之后再让 .reader-page / .reader-tabs 淡入。
+
+  小结：闪烁的本质是"渲染成本转移到切换那一帧"，解决办法不是换过渡方式，
+        而是把这部分成本提前到动画期间消化掉。
+
+  正反两个方向都要这样处理：
+    正向收尾：rv 直接不透明 + 移除转场层 + 内容淡入
+    倒放收尾：主页就位 + 移除转场层（不要等 60ms 再淡出）
+
+  ★ 连带教训：如果用户说"没看见动画的更改"，先查是不是结尾闪一下
+    把整段效果盖过去了 —— 观感上的"没变化"很可能由收尾瑕疵造成，
+    而不是动画本身没生效。改完记得先验证收尾，再谈节奏微调。
+
+■ 6.15 Debug：卡片动画审查（v54）
+
+  位置（v56 调整）：我的 → 三道杠「账号与设置」→ Debug → 卡片动画审查
+  ★ v56：Debug 已从「设置页」拆出，,改为独立页面 openDebugPage()。
+    入口在账号菜单（三道杠）里，紧跟「设置」之下，右侧角标显示「审查中」状态。
+    独立页沿用 .set-page 外观，含：返回键 / 审查开关 / 状态文字 / 使用说明。
+    从设置页里同步移除了 Debug 分组与相关绑定，避免两处入口不一致。
+  作用：开启后，触发卡片动画不会自动播放，而是弹出底部滑块，
+        可拖到任意百分比查看动画中间态，并提供「播放 / 回到0% / 完成」。
+
+  实现要点：
+  (1) 开关状态持久化到 localStorage['dsh.dbgCardAnim']，
+      由 dbgCardAnimOn() / setDbgCardAnim(v) 读写。
+  (2) ★ 动画必须改成【逐帧渲染】才能被拖动 ★
+      这是本功能的技术前提：CSS transition 一旦启动就只能自己跑完，
+      无法暂停、无法定位到某个百分比。
+      因此把两个方向的动画都抽成 applyFrame(p) / applyFrameBack(p)：
+        输入 p∈[0,1]，函数内部自己算 easing 并直接写各元素样式。
+      自动播放与手动拖动共用这一个函数 —— 审查到的就是真实动画，不会走样。
+      （顺带好处：easing 由我们自己算，不受浏览器过渡实现差异影响。）
+  (3) 自动播放用 setTimeout(16) 逐帧推进，不用 rAF（本项目 rAF 在部分 WebView 不可靠）。
+  (4) 审查模式下 applyFrame(0) 后直接 return，等用户操作滑块。
+  (5) 面板层级 z-index:2000，高于转场层(906)与预览界面(950)，
+      保证调试时控件不会被遮住。
+
+  布局代码位置：
+    设置项 UI   → openSettingsSheet() 内的 Debug 分组
+    滑块面板    → dbgOpenScrubber(title, onChange, onFinish)
+    样式        → .dbg-scrub / .dbg-hint 等
+
+  ★ v55 排查记录：为什么一开始开关了却不生效 ★
+  现象：开启开关后，动画仍然自动播放，滑块不出现。
+  排查过程（可复用的方法）：
+    ① 先在 jsdom 里单独跑 dbgOpenScrubber() —— 面板能正常创建，排除面板本身；
+    ② 再完整跑 cardTransition(debugOn=true) —— 滑块面板也创建了，排除调用链；
+    ③ 于是断定问题在"真机上看不见"，而不是"没被调用"。
+  真正的两个原因：
+    (1) done() 在审查判定【之前】执行（14115 行 vs 14243 行）。
+        done() 会打开预览界面，若它内部把界面显示出来，
+        用户看到的就是"动画自动播完/直接进界面"，滑块即便创建了也被盖住。
+        修复：done() 之后立刻再压一次 rv 的 opacity:0 + pointerEvents:none，
+              保证审查期间界面绝不显示，用户只能看到转场层与滑块。
+    (2) 空 catch 吞异常：审查分支原来写 try{...}catch(e){}，
+        任何错误都静默消失。已改为 console.error + toast 提示，
+        调试功能自身故障必须可见。
+  另加了状态可视化：Debug 分组下方显示「当前状态：已开启 ✓ / 已关闭」，
+  开关点击时同步刷新 —— 避免"以为开了其实没开"的情况。
+  自检口诀：调试类功能必须让状态可见、错误可见，否则等于没有。
+
+■ 6.16 入场动画的四个连带问题（v57，用审查功能才暴露）
+
+  用户开 Debug 逐帧看后发现：卡片底色一出现就把主页全盖住、顶栏不渐变、
+  作品模块栏没加载。四个问题同源，逐个说：
+
+  (1) 【主页整块消失】done() 会调 openPreview → hideHome()，
+      把 .home-view 设成 display:none —— 主页内容连同顶栏底栏整块不见。
+      表现就是"一点动画，主页全没了"，看不到底色从卡片长大的过程。
+      修复：done() 之后立刻 hv.classList.add('show') 抵消 hideHome()，
+            让主页在整段动画期间保持可见。
+
+  (2) 【顶栏不渐变】根因是 .reader-view 整层被设成 opacity:0，
+      而预览顶栏 .reader-top 就在它内部 —— 一起被藏掉了，自然看不到渐变。
+      修复：不要整层透明。改为整层 opacity:1（让顶栏/模块栏正常显示），
+            只把正文页 .reader-page 单独设为透明，由 applyFrame 控制淡入。
+      渐变实现：替身 .ct-topbar(903) 淡出 + 预览顶栏淡入，
+                因 905 > 903，交叉时视觉上就是"同一个顶栏换了内容"。
+                用 e*0.75 的曲线，比底色慢一档。
+
+  (3) 【模块栏没加载/看不到】同样是整层 opacity:0 导致（模块栏在 readerTabs，
+      也在 .reader-view 里）。修复同 (2)。另外让模块栏在 e>0.35 就开始浮现，
+      比正文（e>0.55）更早，符合"先出结构、再出内容"的层次。
+
+  (4) 【正文淡入】由 applyFrame 控制：正文 (e-0.55)/0.45，
+      避免一开始就和底色扩张抢视线。
+
+  ★ 通用教训 ★
+  用"整层 opacity"隐藏一个复杂界面时，要留意【内部所有子元素都会被一起藏掉】。
+  如果只希望隐藏其中一部分（比如正文），应该对那部分单独设透明度，
+  而不是隐藏整层 —— 否则顶栏、标签栏这些"应该看得到的结构件"也会消失。
+  这次就是审查功能逐帧查看才暴露出来的，纯看结果很难发现。
+
+■ 6.17 .reader-view 不能自带不透明背景（v58）
+
+  症状：v57 修好渐变后，动画期间原本主页的顶栏又被整层挡住了。
+
+  原因（一句话）：.reader-view 的 z-index 是 905，高于主页 900。
+    它自带 background:#f7f8fa，一旦 opacity 不再是 0（v57 为了让顶栏可见
+    把它改成了 1），就变成一块【不透明遮板】，把主页连同顶栏底栏全部盖住。
+
+  修复：把 .reader-view 自身背景改成 transparent，
+        底色交给内部元素承担 —— 它们本来就各自有底：
+          .reader-top    background:#fff（顶栏）
+          .reader-tabs   background:#fff（模块栏）
+          .reader-pager  background:var(--ui-bg,#f7f8fa)（正文，v58 新增）
+        深色/黑色主题也要同步：
+          body.dark .reader-view{background:transparent}
+          body.dark .reader-pager{background:#0f1115}
+          body.black .reader-pager{background:#000}
+        并且要从 body.black / body.dark.black 的组合选择器里
+        把 .reader-view 移除，否则又会被重新上色。
+
+  ★ 判断原则 ★
+  当一个"高层级整层容器"需要变得可见、又不想遮挡下层时：
+  先检查它自己有没有 background —— 有的话必须去掉，
+  再把底色下放到内部真正需要底色的子元素上。
+  只改 opacity 不改 background，等于把遮板从"全透明"变成"完全不透明"。
+
+■ 6.18 底色必须"一开始就可见"，靠尺寸扩张产生遮罩感（v59）
+
+  症状：入场动画里只有卡片图片在动，卡片底色看不到"遮罩放大"的过程；
+        而出场动画的底色效果是正常的。
+
+  原因：入场把底色透明度写成了 opacity = e，而 e 是 ease-in 曲线，
+        前期极小 —— p=0.2 时 e 只有 0.043、p=0.5 时才 0.26。
+        也就是说底色在前半程几乎是隐形的，用户当然看不到它在铺开。
+
+  出场为什么正常：出场底色 opacity 恒为 1，只变尺寸，
+        所以遮罩缩小的过程一目了然。
+
+  修复（与出场保持一致的思路）：
+    · 底色【一开始就基本不透明】：前 12% 内 0.85 → 1，之后恒为 1；
+    · 遮罩感靠【尺寸扩张】制造，而不是靠淡入；
+    · 尺寸曲线略微提前（fe = min(1, e*1.35)），让底色比图片更早铺开，
+      这样"纯色先铺过去、图片随后到位"的层次才清楚。
+
+  ★ 通用原则 ★
+  "遮罩/铺开"这类效果，观感来自【形状变化】，不是【透明度变化】。
+  如果同时用 opacity 0→1 和 size 从小到大，且曲线偏 ease-in，
+  就会变成"东西还没长出来、透明度还几乎为 0"，等于什么都没看到。
+  判断标准：把动画拖到 30% 处，如果此刻主要元素还几乎透明，那就是设计错了。
+
+■ 6.19 不要"手动画淡出"去模拟遮挡（v60）
+
+  用户反馈：底色铺开已经可以了，但那个隐藏其他内容的操作影响观感，去掉。
+
+  具体指这两行（入场 applyFrame 内）：
+      metaEl.style.opacity = 1 - min(1, e*1.6)    // 卡片标题淡出
+      coverEl.style.opacity = 1 - min(1, e*1.6)   // 卡片封面淡出
+  它们和底色铺开是【两个独立的消失动作】：
+  内容先自己化掉、然后才被底色盖住，观感上很别扭。
+
+  已移除。现在完全交给层级遮挡：
+    底色(#ctFill, z-index:6) 铺过去 → 自然盖住卡片内容 → 看不见，
+  只保留一个动作（铺开），干净得多。
+
+  ★ 层级约束（去掉淡出后更要守住）★
+    内容（无 z-index）
+    #ctFill   z-index:6   ← 必须高于主页内容，否则盖不住
+    .home-nav z-index:7   ← 底栏
+    .home-top z-index:8   ← 顶栏
+  三者顺序不可改。有人可能想"降低底色层级让它别挡住内容"，
+  那样底色就盖不住任何东西，遮罩效果也就没了 —— 正确做法是保留层级、
+  去掉多余的淡出，让遮挡由层级自然完成。
+
+  判断原则：**能用几何/层级解决的遮挡，不要用透明度动画再做一遍。**
+  两个机制叠加不会更自然，只会互相打架。
+
+■ 6.20 动画期间要清掉详情界面自己的底色（v61）
+
+  症状：审查时看到卡片底色之外还多出一块背景，那块不属于转场层，
+        而是详情界面（.reader-view 内部）自带的底色。
+
+  排查思路（逐个元素查 background）：
+    .reader-view   → transparent ✓（v58 已改）
+    .reader-top    → 无（靠自身 background:#fff，正常）
+    .reader-tabs   → background:#fff（模块栏，需要保留）
+    .reader-pager  → background:var(--ui-bg,#f7f8fa)  ← 元凶
+    .reader-page   → 无
+  .reader-pager 是正文容器（flex:1），铺满整屏，
+  动画期间它的底色就会透出来，看起来像"多出来的一块"。
+
+  修复：动画期间（applyFrame 每帧）把 .reader-pager / .reader-page 的
+        background 置为 transparent；动画结束后在 finish() 里恢复空值。
+        正反两个方向都要做。CSS 里正常阅读用的底色保留不动 ——
+        只在动画期间临时覆盖。
+
+  ★ 注意区分 ★
+    动画期间要"看得见"的：模块栏(.reader-tabs)的底部白 —— 保留
+    动画期间要"看不见"的：正文区(.reader-pager)的页面底色 —— 清除
+  两者都在 .reader-view 内，但作用不同，不能一刀切全清。
+
+■ 6.21 详情界面自己的 hero 必须藏起来（v62）
+
+  症状：动画期间详情界面的大图提前显示，与飞行中的转场图片重叠。
+
+  原因：打开详情界面（done()）时，它内部的 .pv-hero 已经渲染完成。
+        这个 hero 是"最终要显示的那张图"，但在动画阶段它应该不可见 ——
+        否则用户同时看到两张图：飞行的 coverEl2 + 静止的 hero。
+
+  修复（三处，缺一不可）：
+    ① done() 之后立刻把 rv 内的 .pv-hero 置 opacity:0；
+    ② applyFrame 每帧再置一次（防止其它代码把它改回来）；
+    ③ finish() 时恢复 opacity（清空内联值），让真实 hero 无缝接手。
+  三种卡片统一处理：选择器用 heroSelOf(kind)，自动覆盖 world / char / story。
+
+  ★ 注意：opacity 不影响 getBoundingClientRect ★
+    隐藏 hero 不会影响 measureHero() 取目标坐标 ——
+    opacity 只影响绘制，不改变布局盒尺寸，所以坐标依然准确。
+    这也是为什么可以放心地在测量前就把它设为透明。
+
+■ 6.22 模块栏在入场动画 60%~100% 弹出（v63）
+
+  需求：动画播放到 60% 时，模块栏从顶部菜单下边缘开始向下弹出；
+        到 100% 时恰好完全展开到位。
+
+  实现（在 cardTransition 的 applyFrame 内逐帧控制）：
+      var rtP = clamp((p - 0.6) / 0.4, 0, 1);   // 60%→1.0 映射到 0→1
+      rtF.style.transformOrigin = '50% 0';      // 以顶边为轴
+      rtF.style.transform = 'scaleY(' + rtP + ')';
+      rtF.style.opacity = String(rtP);
+    进度对照：
+      0~59%  0%（完全收起，看不见）
+      60%    开始弹出
+      70%    25%
+      80%    50%
+      90%    75%
+      100%   100%（完全展开）
+
+  ★ 三个关键点 ★
+  (1) 用 raw p 而不是 ease 后的 e。
+      需求是按"百分比"定位，若用 e（ease-in 曲线），60% 处的 e 只有约 0.17，
+      模块栏会几乎不动，到 100% 也未必能刚好展开完。用线性 p 才能精确对齐。
+  ★★★ v65 最终方案：平移滑出（不是长高、不是拉伸）★★★
+  用户原话："模块菜单藏在了顶栏下面，到位置时往下移动到指定位置；
+             模块菜单和顶栏的高度保持一致。"
+  所以既不是 scaleY（拉伸、文字变形），也不是 height（长高、内容被裁）,
+  而是【把整条模块栏藏到顶栏下面，然后竖直平移下来】。
+
+  结构：
+    <div id="readerTabsClip" style="overflow:hidden;height:var(--tb-h)">
+      <div id="readerTabs" style="height:var(--tb-h)">…</div>
+    </div>
+  动画（逐帧）：
+    var h = rtF.offsetHeight;                       // = 顶栏高度
+    rtF.style.transform = 'translateY(' + (-h*(1-rtP)) + 'px)';
+    clipT.style.height = h + 'px';                  // 高度恒定，不长高
+  效果：
+    rtP=0 → 整条栏上移一个自身高度，刚好藏在顶栏之下（被 clip 裁掉）
+    rtP=1 → 归位，正好贴在顶栏下沿
+    文字全程保持最终大小与最终位置，只有"露出多少"在变。
+
+  ★ 前提：模块栏必须与顶栏等高 ★
+    两者都改用 height:var(--tb-h,52px)，不再靠 padding 撑高。
+    否则"藏到顶栏下"的位移量算不准，滑出后会错位。
+
+  【历史方案与为何废弃】
+    · scaleY(.01→1)：本质拉伸，文字被压扁（v63，用户否决）
+    · height 0→fullH：内容被裁剪、像拉帘子（v64，用户否决）
+    · translateY(-h→0)：整条平移、文字原样 —— 才符合"弹出"（现行）
+
+  ★★ v64 修正：不要用 scaleY，改为"抽屉式露出" ★★
+  用户明确要求：文字不能被压扁；要的是【弹出】而不是【展开】。
+  scaleY 的本质是拉伸 —— 即使给标签加反向缩放抵消大小，
+  文字的位置仍会随父层压缩而偏移，观感还是"被压扁"。
+
+  现行做法（真正的弹出效果）：
+    结构：<div id="readerTabsClip" style="overflow:hidden">
+            <div id="readerTabs">…</div>
+          </div>
+    动画：逐帧设置 clip 容器的 height = fullH * rtP
+          内部 .reader-tabs 保持完整尺寸、不动 transform。
+    效果：模块栏像抽屉一样"露出来" —— 文字始终是正常大小、正常位置，
+          只是可见区域逐渐变高。这才是"从顶栏下沿弹出"。
+    配套：
+      · 自然高度只量一次并缓存在 clip._fullH，避免每帧强制布局；
+      · 轻微淡入（opacity = min(1, rtP*1.6)），越露越清晰；
+      · finish() 与 openPreview 都要复位 clip 的 height/opacity 与 _fullH。
+  注意：height 驱动会有布局开销，但模块栏很矮、且只在动画期间跑，
+        比起"文字变形"的观感损失完全值得。
+
+  ★ 必须移除 .rt-in 的 CSS animation ★
+  之前模块栏弹出是靠 .reader-tabs.rt-in 的 @keyframes 动画。
+  CSS animation 会【覆盖内联 transform】，与逐帧控制打架（展开程度不对、或完全不展开）。
+  现在 openPreview 里只做：清掉旧状态 + 校正指示器位置，不再挂 rt-in。
+  动画结束后在 finish() 里清空 transform / transformOrigin / opacity，
+  以及各标签的内联 transform，交还给 CSS 默认状态。
+
+■ 6.23 审查模式与自动播放必须共用同一渲染路径（v66）
+
+  症状：用审查滑块看效果已经对了，但关掉审查、正常点击时感觉不一样。
+
+  原因：某个视觉效果被【CSS transition】和【逐帧 applyFrame】同时控制，
+        两者互相覆盖。具体是顶栏：
+          play() 启动后，下面的代码立刻执行
+            rtop.style.transition='opacity 420ms';
+            rtop.style.opacity='1';
+          而 applyFrame 每帧也在写 rtopF.style.opacity。
+          CSS transition 还没跑完就被逐帧值打断，最终表现取决于两个写入的时序，
+          于是"审查（纯逐帧）"和"自动播放（transition+逐帧混用）"看起来不同。
+
+  修复：删掉那段 CSS transition，顶栏渐变统一由 applyFrame 的 te 曲线负责。
+        两条路径因此完全等价。
+
+  ★ 排查这类"审查对、真机不对"的问题，方法是固定顺序 ★
+    ① 确认两条路径是否调用同一个渲染函数
+       （本项目：审查 onChange=applyFrame，自动 play() 里也调 applyFrame ✓）
+    ② 若相同，就找【在渲染函数之外、额外修改同一属性】的代码
+       —— 典型就是 CSS transition、或 setTimeout 里又赋值一次
+    ③ 把额外那处删掉，让单一数据源生效
+
+  原则：**同一个视觉属性只能有一个驱动者。**
+  逐帧渲染和 CSS transition 并存时，谁最后写谁生效，
+  结果是不可预期的 —— 也会让审查工具失去参考价值。
+
+■ 6.24 "审查对、播放不对"的最终根因：收尾把结果推翻了（v67）
+
+  用户反馈：审查模式里顶栏渐变/模块栏弹出/卡片底色都对了，
+            关掉审查正常播放时全都不对（只有图片一致）。
+
+  ★ 真正的根因：收尾（finish）把 applyFrame(1) 的结果全部推翻 ★
+  applyFrame(1) 是"动画完成态"：顶栏 te=0.75~1、模块栏已滑出、底色铺满。
+  审查模式停在 100% 时看到的就是这个状态 —— 所以是对的。
+  但自动播放到 TOTAL 后会执行收尾，而收尾里有一句"置 0 再淡入"：
+      rpage.style.opacity='0'; rtabsEl.style.opacity='0';
+      然后 transition 到 1
+  等于把已经算好的最终状态【重新藏起来再做一遍】：
+    · 模块栏丢掉"滑出到位"的结果，又被藏一次；
+    · 正文重新淡入，与审查所见不同；
+    · 顶栏被 rv 整层 opacity 变化干扰。
+  图片之所以看起来一致，是因为它不在被重置的范围内。
+
+  【修复】收尾只做三件事，不再重设内容透明度：
+    ① 移除转场层（底色/飞行图片/顶栏替身）；
+    ② rv 整层可见并可交互；
+    ③ 把 applyFrame 写下的内联值【清空】，交还 CSS 默认 ——
+       因为 applyFrame(1) 本就等于完成态，清空内联后 CSS 呈现同样外观。
+    清理清单：.reader-page 的 transition/opacity、.reader-tabs 的
+             transform/transformOrigin/opacity、#readerTabsClip 的 height/opacity/_h、
+             .reader-top 的 transition/opacity、.reader-pager 的 background、
+             .reader-page .pv-hero 的 transition/opacity。
+
+  ★ 另外两处同步排除 ★
+  ① 栅格化预热（TOTAL*0.35）原本写 rv.style.opacity='0'，
+     会把顶栏和模块栏一起藏掉、覆盖 applyFrame。
+     现在只 rv.classList.add('show') 让它进渲染树，不再动整层透明度。
+  ② .reader-page 是 pager 动态渲染的节点，可能在动画期间被替换。
+     改为每帧 querySelectorAll 重新取，避免写到已脱离文档的旧节点。
+
+  ★ 通用原则 ★
+  逐帧动画 + 收尾过渡不能都去设置同一批属性。
+  收尾的正确姿势是"**清空内联、交还样式表**"，
+  而不是"再演一遍淡入"——后者等于否定前面的计算结果。
+
+■ 6.25 进度曲线的选择：底色要线性，图片才用缓动（v68→v70 修正）
+
+  ★ 重要修正 ★ v68 曾要求"所有元素共用同一条曲线"，v70 发现这对【底色】是错的。
+  原因是 ease-in 的特性：前期极慢。
+    p=0.2 → 只有 4%；p=0.4 → 17%；p=0.6 → 37%
+  底色用它，观感就是"前半程几乎不动、50% 后突然铺开"，
+  用户描述为"到某个百分比直接填充，没有展开过程"。
+
+  正确取舍（按元素的"职责"决定曲线）：
+    · 底色：#ctFill 是空间感的载体，必须【线性 p】匀速展开 ——
+            每一步都要看得见变化，这才是"铺开"。
+    · 图片：用 e（ease-in / ease-out），负责"飞入"的节奏感。
+    两者曲线不同是有意为之 —— 底色匀速铺开、图片带节奏飞入，
+    观感比"完全同步"更自然。
+
+  ★ 判断标准 ★
+  把动画拖到 20%~40% 处看：
+    如果某个元素几乎没变化，而它在 60% 后突然成型 —— 曲线选错了。
+  "展开/铺开"类效果一律用线性或 ease-out，绝不用 ease-in。
+
+■ 6.26 详情 hero 不要重新渲染（v70）
+
+  症状：卡片底色和图片"联动没联动好"，各走各的。
+
+  原因：两者用了不同的进度：
+    · 图片：left/top/width/height 用 e（ease-in 后的值）
+    · 底色：fe = 0.25 + e*1.05（提前起步 + 加速）
+  曲线不同 → 底色先扑满、图片还在半路，看起来就是"没联动"。
+
+  修复：底色也用 e，即 var fe = e;
+    这样两者从各自起点同步插值、同时到位。
+    之前之所以给底色加偏移（0.25 起步），是为了避免 p=0 时算出 0×0 ——
+    但用 dbgLerp(cardR.left, 0, e) 这种写法时，p=0 得到的就是 cardR 本身，
+    根本不会变成 0。那个偏移是多余的，反而破坏了同步。
+
+  ★ 原则 ★
+  同一段转场里的多个元素，若要"看起来是一体的"，
+  必须用【同一个进度值】驱动它们的插值。
+  给某个元素单独调整曲线，就会立刻显出"各走各的"。
+
+   （v68 的"摘掉 src"方案在 v70 已废弃，见下）
+
+  问题：动画里已经有 .ct-cover 用 background-image 显示卡片封面，
+        而详情界面自己的 <img class="pv-hero"> 还会再请求同一张图。
+        同一张图片被下载两次，浪费流量、也拖慢首次显示。
+
+  修复（在 done() 之后、动画开始前）：
+    if(heroK.tagName==='IMG' && heroK.getAttribute('src')){
+      heroK.__savedSrc = heroK.getAttribute('src');
+      heroK.removeAttribute('src');     // 动画期间不请求
+    }
+  收尾时装回：
+    if(heroClean.__savedSrc){
+      heroClean.setAttribute('src', heroClean.__savedSrc);
+      heroClean.__savedSrc = null;
+    }
+  因为 .ct-cover 已经用同一 URL 请求过（浏览器缓存），
+  装回时通常不会产生新的网络请求。
+  注意只对 <img> 生效；占位块（div.pv-ph 渐变色块）没有 src，无需处理。
+
+■ 6.27 收尾必须分帧，否则衔接处一定卡（v69）
+
+  症状：动画播放完毕、与界面衔接的那一下会卡顿。
+
+  原因：收尾在【同一帧】里同时做了三件重活：
+    ① rv 变可见（整层从透明到不透明，全屏重绘）
+    ② 移除 3 个转场层（.ct-topbar / .ct-cover / #ctFill）
+    ③ 清空 6 类动画内联样式（.reader-page ×N、.reader-tabs、
+       #readerTabsClip、.reader-top、.reader-pager、.pv-hero）
+  全部同步执行 = 整页样式重算 + 重绘压在单帧，必然掉帧。
+
+  【修复：按"是否影响当前画面"拆成两帧】
+    第 1 帧（必须同时完成，否则会露出空档）：
+      · rv transition='none' + opacity=1 + pointerEvents 恢复
+      · 移除顶栏替身、飞行图片、隐藏底色层
+    第 2 帧（不影响画面，晚一帧无感）：
+      · 清空上述 6 类内联样式、把 hero 的 src 装回
+  这样单帧工作量约减半，衔接处不再顿。
+
+  ★ 关键判断 ★
+  收尾里的操作分两类：
+    · 视觉切换类 —— 必须同帧（否则两帧之间会露出空白/错位）
+    · 状态清理类 —— 可以延后（画面已经对了，晚一帧没人看得出来）
+  把后者挪走，是解决"收尾卡顿"最省力也最有效的办法。
+
+  ★ 清理的触发要用 rAF + setTimeout 双保险 ★
+  本项目 rAF 在部分 WebView 不触发，若只用 rAF 会导致清理永不执行
+  （内联样式残留、hero 的 src 装不回去）。加 setTimeout(...,32) 兜底，
+  并用 __cleanDone 标志保证只执行一次。
+
+  【本轮同时提速】TOTAL 380→300ms，FADE 460→380ms（进出场同步）。
+
+■ 6.28 收尾设过的 display:none，下次开始必须恢复（v71）
+
+  ★ 这是"审查模式对、实际点击不对"的真正元凶 ★
+  症状：审查模式里卡片底色展开动画完全正常；
+        但实际点击时底色"根本没有动"，像不存在。
+
+  根因链条：
+    第 1 次点击：ctFill 元素被创建，display 为默认值 → 底色可见、动画正常
+    收尾时：    fillEl.style.display='none'（为了让转场层彻底消失）
+    第 2 次点击：startLayers() 重新取到【同一个】#ctFill 元素，
+                 但从未恢复 display → 它仍是 display:none
+                 → 整个动画期间底色根本不在渲染树里
+  所以：第一遍正常，之后就再也没有底色动画了。
+  审查模式之所以"看起来正常"，通常是因为验证时恰好是首次、或走的路径不同。
+
+  【修复】在 startLayers() 开头显式恢复：
+    fillEl.style.display='';
+    fillEl.style.visibility='';
+  原则：**凡是收尾为了"清理"而设成 display:none / visibility:hidden 的元素，
+        下次使用前都必须显式恢复**，不能假设它还是初始状态。
+
+  ★ 更一般地说：复用 DOM 节点的动画层，要区分两类属性 ★
+    · 每帧都会被重算的（left/top/width/height/opacity）—— 会被 applyFrame 覆盖，安全
+    · 不在每帧重算范围内的（display / visibility / background / transform）——
+      必须在动画开始时显式重置，否则会残留上一轮的状态
+
+  ★ 排查这类"第一次对、后面不对"的问题 ★
+  优先怀疑：某个元素在收尾被改成了隐藏状态，而开始流程没有复位它。
+  检查方法：搜 `display='none'` / `visibility='hidden'`，
+            看每一个的下次使用前有没有对应的恢复语句。
+
+■ 6.29 详情正文要裁剪到卡片底色范围内（v72）
+
+  需求：只有卡片底色覆盖的区域才显示详情界面的文字 ——
+        底色还没铺到的地方，不应该露出详情内容。
+
+  难点（层级矛盾）：
+    .home-view(900) 内部是底色 #ctFill，
+    .reader-view(905) 内部是详情正文 ——
+    正文永远压在底色之上，无法直接"被底色边界裁掉"。
+    而 clip-path / mask-image 在本 WebView 上已多次证实不可靠（合成层失效）。
+
+  解法：把 .reader-pager 本身当作【裁剪窗口】
+    · 给它 position:fixed + overflow:hidden，
+      并让它的 left/top/width/height 【逐帧跟随底色矩形】；
+    · z-index 设为 907（略高于 .reader-view 905，确保窗口本身可见）；
+    · 内部 #readerTrack 用反向 translate 抵消窗口位移，
+      使正文内容在视觉上仍停在原位（只是被窗口裁掉一部分）。
+  效果：窗口 = 底色范围，窗口外的正文被裁掉，
+        所以"文字只在底色内可见"。
+  收尾时把 pager 的 position/left/top/width/height/zIndex/overflow 全部清空，
+  交还给原来的 flex 布局；readerTrack 的 transform 也一并清空。
+
+■ 6.30 结尾"闪一下/卡一下"：收尾前必须补齐最后一帧（v72）
+
+  原因：play() 是按 Date.now() 推进的定时器循环，
+        最后一次回调可能落在 p=0.97 之类的值；
+        而收尾的 setTimeout(TOTAL) 与它几乎同时触发 ——
+        若此时 applyFrame(1) 还没执行，收尾就会在"动画差一点点"的状态上
+        直接把界面顶上来，表现为闪一下或顿一下。
+  修复：收尾回调开头先同步执行一次 applyFrame(1)，
+        确保所有元素都到达最终位置，再做 rv 显示与转场层移除。
+
+  ★ 原则 ★
+  用定时器驱动的逐帧动画，"最后一帧"不能指望循环自然结束 ——
+  收尾前必须显式跑一次终点帧，否则终点状态是不确定的。
+
+■ 6.31 衔接卡顿的真正原因：两个底色颜色不同（v73）
+
+  用户判断很准："卡就卡在卡片底色和页面底色切换的那一下。
+                    不要切换，直接拿卡片底色当页面底色。"
+
+  实测颜色：
+    .ct-fill（卡片底色）      = tint，即 .disc-card 的 background-color → #fff
+    .reader-pager（页面底色） = var(--ui-bg) → #f5f5f5
+  动画结束移除 .ct-fill、露出 .reader-pager 时，颜色从【白】跳到【浅灰】。
+  这不是性能问题，是**跳色** —— 观感上就是顿一下。
+
+  【修复】全程统一用 tint：
+    ① 动画开始时就把 .reader-pager / .reader-page 的 background 设为 tint；
+    ② 收尾时【不要清空 background】（清空会回到 --ui-bg，又跳一次），
+       而是继续保留 tint；
+    ③ .reader-page 也一并设为 tint，避免局部颜色不一致。
+  现在移除转场层时，底下本来就是同色，看不出任何切换。
+
+  ★ 原则 ★
+  转场动画里"交接"两个视觉层时，必须确认它们的底色/背景完全一致。
+  只要有一丁点色差，移除上层时就会看到闪一下 ——
+  这类问题常被误判为"性能卡顿"，实际是色彩跳变。
+  自查方法：把两层的 background-color 打出来比一比。
+
+■ 6.32 底色要"多留一会儿"再退场（v74）
+
+  用户建议很实用："动画完毕后让卡片底色多留一点点时间，
+                    让主页内容不会露出来。"
+
+  问题：收尾那一帧同时做三件事：
+    ① rv.style.opacity='1'        —— 显示详情界面
+    ② removeChild(topbarEl)       —— 移除顶栏替身
+    ③ fillEl.display='none'       —— 底色立刻消失
+  但 ① 只是把样式写下去，浏览器要到【这一帧结束】才真正绘制。
+  而 ③ 在同一帧就让底色消失 ——
+  若正文页此刻还没绘制完成（它依赖 applyFrame(1) 写下的 opacity），
+  那一瞬间露出的就是底下的主页原始内容 = "闪一下"。
+
+  【修复：底色分段退场，全程垫底】
+    收尾当帧：rv 显示 + 移除顶栏替身与飞行图片（这两者必须让位）
+    +60ms   ：底色开始淡出（120ms transition）
+    +200ms  ：淡出结束，才 display:none
+  由于 v73 已把页面底色统一成卡片色，这段"多留"与淡出**完全看不出来**，
+  但能兜住任何"正文还没画完"的时机。
+
+  ★ 原则 ★
+  转场收尾时，**下层的背景色不要与上层的消失同时发生**。
+  正确顺序是：先让上层内容就位 → 确认绘制完成 → 下层再退场。
+  否则就会出现"新内容还没画好、旧背景已经撤走"的瞬时空隙。
+
+■ 6.33 底色颜色要随进度渐变（v75）
+
+  需求：动画过程中，卡片底色要从【卡片原本的颜色】慢慢变成
+        【最终详情页的背景色】。
+
+  实现：新增两个工具函数（放在 dbgLerp 旁边）
+    dbgParseColor(c)  解析 #rgb / #rrggbb / rgb() / rgba() → [r,g,b]
+    dbgMixColor(a,b,p) 按 p 线性混合两色 → 'rgb(r,g,b)'
+  在 applyFrame 内：
+    var fillTintTo = getComputedStyle(documentElement).getPropertyValue('--ui-bg');
+    fillEl.style.background = dbgMixColor(tint, fillTintTo, p);
+  要点：
+    · 用 raw p（与底色尺寸同一条线性节奏），不跟图片的 e 走 ——
+      底色的「尺寸」和「颜色」应该同步推进，观感才统一。
+    · 目标色实时读 --ui-bg，天然支持浅色/深色/纯黑主题：
+        浅色 #f5f5f5、深色 #0f1115、纯黑 #000
+    · 收尾时 page/pager 的 background 也要设成同一个终点色（--ui-bg），
+      而不是 tint —— 否则动画终点与页面底色又会不一致，退场时再跳一次色。
+
+  ★ 颜色链路必须首尾闭合 ★
+    起点：卡片色 tint（动画 0%）
+    终点：--ui-bg（动画 100% 且收尾后都是它）
+    三段一致，才不会有任何跳色。
+    改颜色相关逻辑时，务必把这三处一起检查：
+      ① applyFrame 的混合起点（tint）
+      ② applyFrame 的混合终点（--ui-bg）
+      ③ finish 里写入 page/pager 的颜色（必须 = ②）
+
+■ 6.34 底色必须真正盖满视口，否则边缘割裂（v76）
+
+  症状：卡片底色"没有完全覆盖屏幕区域就切到详情页"，
+        未被覆盖的边缘露出主页，有明显割裂感。
+
+  原因：终点用的是 window.innerWidth / window.innerHeight。
+        这两个值在部分 WebView 下不等于可见区域：
+          · 可能包含滚动条宽度；
+          · 软键盘 / 安全区（safe-area）变化时与实际视口不同步。
+        结果动画跑到 100% 时底色仍差几像素没盖满。
+
+  修复（三处叠加，彻底消除缝隙）：
+    var vw = Math.max(window.innerWidth, document.documentElement.clientWidth);
+    var vh = Math.max(window.innerHeight, document.documentElement.clientHeight);
+    left  → -1px
+    top   → -1px
+    width → vw + 2
+    height→ vh + 2
+  即"向四周各外扩 1px"，用尺寸冗余吃掉亚像素与取整误差。
+
+  ★ 原则 ★
+  "铺满全屏"的动画，终点不要写 innerWidth/innerHeight，
+  要写 clientWidth/clientHeight 取较大值，并且【额外外扩 1~2px】。
+  差 1px 就会在边缘看到一条缝，比什么都显眼。
+
+■ 6.35 图片交接：让飞行图片留到 hero 绘制完成（v76）
+
+  症状：动画结束、图片区域会空白几毫秒。
+
+  原因：动画中的飞行图片（.ct-cover）已经处在详情 hero 的最终位置，
+        而且是【已解码、正在显示】的状态。
+        收尾时如果同帧把它移除、同时让详情 hero 从 opacity:0 变 1，
+        那 hero 需要【首次绘制】—— 这一帧就是空白。
+
+  修复：
+    ① 收尾时先把详情 hero 设 opacity:1（让它开始绘制）；
+    ② .ct-cover 暂不移除，继续在原位充当图片（位置完全重合）；
+    ③ 等 60ms（hero 已绘制完成）再移除 .ct-cover。
+    因为两者位置、尺寸一致，交接全程看不出变化。
+    另需保证圆角一致（都 14px），否则交接瞬间边角会突变。
+
+  ★ 原则 ★
+  两个视觉层做交接时，"新层先就位、旧层后撤走" ——
+  绝不能同时发生，否则必然有一帧是空的。
+  （这与 6.32 底色退场的道理完全相同：新内容先画好，旧背景再退。）
+
+■ 6.36 顶栏"干没了"的两个原因（v77）
+
+  症状：第二次进入详情页时，顶栏和模块栏都消失了。
+
+  原因一：te 曲线到不了 1。
+    var te = Math.min(1, e*0.75);
+    e=1（动画终点）时 te 只有 0.75 —— 顶栏永远停在 75% 半透明，
+    视觉上就像"顶栏不见了"。
+    修复：改成 te = Math.min(1, e*1.4)，
+         e≥0.72 时就到达 1，之后保持完全可见。
+    教训：写"按某系数缩放后再 clamp"的映射时，
+         必须验算【终点是否真的到 1】。
+         e*0.75 这种写法在 e=1 时只能得到 0.75 —— 终点不到位的典型错误。
+
+  原因二：模块栏高度缓存被记成 0。
+    收尾会把 clipT._h 重置为 0，下次进入重新量。
+    但若此时模块栏尚未布局完成（或被隐藏），offsetHeight 返回 0，
+    于是 clipT._h = 0 → translateY 计算失效 → 模块栏一直藏在上面出不来。
+    修复：量不到时依次兜底
+          ① rtF.offsetHeight
+          ② --tb-h（=顶栏高度=模块栏高度）
+          ③ 硬编码 52
+    教训：**缓存尺寸时，"量到 0"必须当作"没量到"处理**，
+         否则会把无效值当成真实值永久缓存。
+
+■ 6.37 替身顶栏必须"全程不透明 + 高于预览界面"（v78）
+
+  症状：第一次进入顶栏就没了（v77 修了 te 反而更糟）。
+
+  ★ 根因是【层级与透明度互相矛盾】★
+    替身 .ct-topbar     z-index:903
+    预览界面 .reader-view z-index:905  ← 比替身高
+    所以替身被预览界面【整个盖住】。
+    而预览顶栏 .reader-top 的 opacity 由 te 控制，动画前期 te≈0 ——
+    于是这段时间里：替身被 905 盖住、预览顶栏又是透明的 = 顶栏完全不可见。
+
+  【修复：两件事同时做】
+    ① 替身 z-index 提到 909（高于 reader-view 905，也高于飞行图片 906）；
+    ② 替身【全程 opacity:1，不再淡出】。
+    因为替身压在预览顶栏之上，若让它淡出，露出的仍是未显现的预览顶栏 ——
+    所以正确做法是"替身一直挡着，直到收尾直接移除"。
+
+  顶栏生命周期（现行）：
+    0%~99%：替身不透明，主页顶栏一直可见；
+    预览顶栏在下面同步淡入（被盖住，看不出过程）；
+    100% 收尾：移除替身，此时预览顶栏已完全显现（te=1）→ 无缝接替。
+
+  ★ 教训：淡入淡出交叉的两个元素，必须保证"任一时刻至少有一个是可见的"。★
+  若 A 在下层被 B 遮住，而 B 又在淡出 —— 那段时间就是空白。
+  正确顺序永远是：**新层先就位并显现，旧层再撤走**（与 6.32 / 6.35 同理）。
+
+■ 7. 主题系统
+
+7.1 CSS 变量层：--acc / --acc-sh / --acc-soft / --acc-strong / --acc-btn / --acc-45，
+    全文颜色一律走 var()，不要再硬编码 #5b8ff9。
+7.2 深浅色：body.dark、body.black 两套覆盖；black 必须写在 dark 之后且用
+    body.dark.black 提高特异性，否则不生效。
+7.3 模式：light / dark / black / system；system 监听 matchMedia 变化实时切换。
+7.4 主题色保存到 dsh.ui.acc，应用时由 hexRgb() 派生 5 个透明度变量。
+
+7.5 顶栏高度统一走 --tb-h（2026-11-24 新增，必读）
+
+  单一真源：:root{ --tb-h:52px }（在 :root 那行变量表末尾追加）。
+  以下【四处】必须共用它，禁止再各写 52 或靠 padding 撑高：
+    - 主页模块栏顶栏 .home-top：JS 的 homeTopHeight(kind) 从
+      getComputedStyle(document.documentElement) 读 --tb-h 返回，
+      不再硬编码 return 52；feed/notify/discover 返回该值，mine 返回 0。
+    - 有顶栏页面的内容顶部预留：#homeFeed,#homeNotify,#homeDiscover
+      { padding-top:var(--tb-h,52px) }。
+    - 全局搜索页顶栏 .search-head：height/min-height 均为 var(--tb-h,52px)，
+      padding 只留左右 0 14px（上下必须为 0）。
+    - 阅读界面顶栏 .reader-top（世界观 / 人物 / 故事共用同一套 DOM）：
+      height/min-height 均为 var(--tb-h,52px)，padding:0 14px（v28 新增）。
+      原来它靠 padding:12px 14px 撑高，实测比主界面高，三处来回切换时高度会跳。
+      注意：.reader-tabs（顶栏下方的模块标签栏）不属于顶栏，保持原样。
+  硬性约束：
+    (1) 搜索页顶栏不得叠加 env(safe-area-inset-top)。主页顶栏不含安全区，
+        若搜索页加了，二者就不等高了 —— 这是本次修正的直接原因。
+        （其它独立页面如 .set-bar/.acc-bar/.mine-hero 仍可用安全区，不受此条约束。）
+    (2) 固定高后，栏内元素总高必须 ≤ --tb-h：搜索框内 input 用 padding:9px 0 +
+        line-height:20px（=38px），.sh-go 高 32px（=--sbtn-sz-2px）、margin 为 0，
+        取消键 34px、返回键 36px。改这些尺寸要重新核算，超了会被裁切/挤压。
+    (3) 语义区分（术语勿混）：
+        - 「上方模块栏顶栏」= 主界面 .home-top 的二级栏目条（52px，带 .ht-tab/.ht-ind）；
+        - 「搜索框界面的顶栏」= 全屏 .search-view 里的 .search-head（返回键 + 胶囊输入 + 取消键）。
+        两者视觉上要等高，但不是同一个元素，改一处务必同步另一处。
+    (4) 调整高度只改 :root 的 --tb-h 一处即可全局同步；若某处出现固定数字 52px，
+        视为回归 bug，应改回 var(--tb-h)。
+
+7.6 顶栏右侧图标键的横向对齐（2026-11-24 新增，必读）
+
+  需求：搜索页里的两个图标键，必须与主页发现页右上角的两个圆钮「位置完全一致」。
+
+  对应关系（用户口径 → 实际元素）：
+    「主页的那个搜索按钮」   = #discTopSearch（.disc-top-btn，右侧第二个/左侧那个）
+    「主界面的筛选排序按钮」 = #discTopSort  （.disc-top-btn，最右那个）
+    「搜索栏的那个搜索按钮」 = .sh-go        （搜索胶囊内嵌放大镜）
+    「搜索界面的叉按钮」     = .sh-cancel    （最右侧圆形叉号）
+
+  尺寸与间距的唯一真源（:root 变量）：
+    --sbtn-inset:10px   最右按钮到屏幕右边缘的距离
+    --sbtn-sz:34px      圆钮直径
+    --sbtn-gap:8px      两个圆钮之间的间距
+  由这三个值推出的中心点（改值即两端同步，禁止再写死）：
+    最右键中心距右边缘 = inset + sz/2                = 27px
+    左一个中心距右边缘 = inset + sz + gap + sz/2     = 69px
+
+  两处实现（必须保持一致）：
+    - 主页：.disc-top-mask{padding:0 var(--sbtn-inset) 0 0; gap:var(--sbtn-gap)}
+            .disc-top-btn{width/height:var(--sbtn-sz)}
+    - 搜索页：.search-head{padding:0 var(--sbtn-inset) 0 14px; gap:var(--sbtn-gap)}
+              .sh-cancel{width/height:var(--sbtn-sz)}          → 落 27px
+              .sh-go{宽高 calc(var(--sbtn-sz) - 2px); margin:0} → 落 69px
+
+  为什么放大镜要小 2px：
+  它是嵌在 .search-box 胶囊里的，胶囊有 1px 边框。要让「图标中心」而不是
+  「按钮外框」对齐 69px，就必须把右移的边框厚度抵消掉，所以 32+1=33，
+  33+32/2=69。若把 .sh-go 改成和主页一样的 34px 且 margin:0，中心会跑到 70px，
+  肉眼可见偏左 1px（放大镜看起来"离叉号远了一点"）。改尺寸后务必重算：
+    中心 = inset + sz + gap + border(1) + goW/2
+
+  坑位：
+    (1) .sh-go 以前的 margin:3px 3px 3px 0 是为了在旧 padding 撑高的栏里居中，
+        栏改成固定高 + flex 居中后，这个 margin 会让图标向右偏 3px，必须归零。
+    (2) 1904 行的组合选择器 .back-top,.icon-btn,.sh-cancel{min-width:0} 会覆盖
+        后面给 .sh-cancel 写的 min-width，所以叉号键靠
+        flex:0 0 var(--sbtn-sz) 保底宽度，不要依赖 min-width。
+    (3) 若将来在主页顶栏增删按钮，中心点公式整体位移，搜索页必须同步改；
+        判断依据只看「中心距右边缘」这组数字，不看 DOM 顺序。
+
+7.7 搜索圆形遮罩：层级、覆盖与圆心（v15 现行实现，必读）
+
+  用户明确的层级要求（由低到高）：
+    ① 主页内容（首页各板块）
+    ② 搜索圆形遮罩（盖住的部分 = 搜索界面背景）
+    ③ 主页顶栏、搜索顶栏（两者都在遮罩之上）
+  注意：用户原话是"遮罩在搜索顶栏的下面，同时也在主页顶栏的下面"。
+
+  【DOM 归属是这条要求能否成立的关键】
+  遮罩与正文必须放在 .home-view 内部，不能放在 body 上：
+    <div class="home-view" id="homeView">
+      <div class="search-mask" id="searchMask">…圆盘…</div>
+      <div class="search-bg" id="searchBg">…正文…</div>
+      <div class="home-top"></div>      ← 主页顶栏，z-index:8
+      <div class="home-body">…        ← 首页内容
+    </div>
+    <div class="search-head" id="searchHead">  ← 搜索顶栏，body 下，z-index:950
+  为什么不能放 body 上：
+    - 若遮罩 z-index < 900：被 .home-view 整层（不透明背景）完全盖住，永远看不见；
+    - 若遮罩 z-index > 900：能看见，但会把主页顶栏也盖住，违反"遮罩在主页顶栏下面"。
+    只有放进 .home-view 内部，才能在"压住首页内容"的同时被 .home-top 压住。
+  层内数值：遮罩 z-index:5，正文 z-index:6，主页顶栏 z-index:8；
+           搜索顶栏在 body 层 950 > .home-view 900，所以在最上层。
+
+  【圆弧覆盖半径：最容易算错的一处】
+  圆心在屏幕右上角的搜索键上，不是屏幕中心。到最远角（左下）的距离约
+  0.9 倍屏幕对角线长度，因此：
+    正确：R = max(|cx-0|,|W-cx|,|cy-0|,|H-cy| 组合出的四角最大距离)
+          D = 2R + 8（余量）
+    错误：D = 屏幕对角线      ← v14 的 bug，圆心偏右上时只覆盖约一半屏幕，
+                                动画在没铺满时就停了（用户明确反馈过）
+  实测参考（393×851 屏，搜索键圆心 347.8,26）：需 R=895，
+    直径必须 ≥1791；旧算法给 937（半径 468），只盖住一半。
+  收尾校验：展开动画最后一帧强制 scale=1，并复查；防止计时器节流导致 scale<1 就收尾。
+
+  【圆心切换时机】
+    展开：圆心 = 主页搜索键 (#discTopSearch) 中心。
+    收起：圆心 = 搜索顶栏的叉号 (.sh-cancel) 中心。
+    换心必须发生在【收起动画开始之前】、且圆盘仍处于 scale=1 的满屏状态。
+    因为满屏圆换心在视觉上不可见，之后从满屏收缩，方向自然就是"从叉号往回收"。
+    若把换心放进逐帧回调，第一帧 scale 已 <1，圆心跳变会露出来。
+
+  【绝不用 clip-path，绝不用 rAF / CSS transition 启动动画】
+  clip-path 在 Android WebView 合成层上绘制失效（本项目连续失败两次）；
+  rAF 在后台/被节流 WebView 里可能一次都不触发；CSS transition 在部分
+  WebView 或"移除动画"设置下不插值。现行方案：
+    - 真实圆盘 div + transform:scale()，transform 由合成器执行，不重排；
+    - smRunAnim 用 setTimeout(step,16) + Date.now() 推进，fn(p) 拿线性进度；
+    - 逐帧只写 transform；width/height/left/top 仅在圆心或直径变化时才写。
+  时间线（SM_DUR=520ms）——【全程并行、同时收尾】，这是 v16 的重点：
+    展开：圆盘 scale = k，顶栏 opacity = k，正文 opacity = k，三者共用同一个 k，
+          所以任意时刻数值完全相等，并在 p=1 同时到达 1。
+    收起：圆盘 scale = 1-k，顶栏/正文 opacity = 1-k，同样共用一个 k，
+          在 p=1 同时归零。
+    k = smEaseSoft(p) = p*(2-p)*0.15 + p*0.85  —— 近似匀速、仅尾部轻微缓出。
+
+  【为什么不能用强 ease-out + 分段淡入（v15 的错，用户明确反馈过）】
+  v15 用 k=1-(1-p)^2.4 推圆、顶栏在 p∈[0.45,0.78] 才淡入：
+     p=0.6 时圆已 0.889，而正文淡入才 0.059 —— 相差 14 倍；
+     圆在约 312ms 就视觉铺满，正文要到 478ms 才结束，错位约 166ms。
+  主观感受就是"淡入淡出明显晚于遮罩动画播放完毕"。
+  修正后实测（每 55ms 采样）圆/顶栏/正文三者数值完全一致，最大偏差 0.00：
+     0.10 → 0.24 → 0.36 → 0.48 → 0.60 → 0.71 → 0.80 → 0.91 → 1
+  凡是"淡入+扩散"这类复合动画，一律共用同一进度变量，不要给不同元素设不同区间；
+  需要错落感时才用 smPhase 分段，但必须保证所有分量在同一 p 收尾。
+
+  【v17：淡入要比遮罩更快，正文必须被圆真实裁剪】
+  (1) 淡入加速：展开 opacity = k^0.6，收起 opacity = 1-k^0.55，
+      而遮罩仍用线性 k。实测每帧淡入领先圆 0.15~0.19，
+      观感是"界面先亮起来、圆随后铺满"。
+  (2) 正文不能直接放在 .search-bg 里 —— 那样只是整屏淡入淡出，
+      圆外文字照样可见，违背"文字只能显示在圆内"。
+      解法：真实圆形裁剪窗口 #searchClip
+        .search-clip{position:absolute;border-radius:50%;overflow:hidden}
+        .search-clip-inner{position:absolute}   ← 反向平移，抵消窗口位移
+      JS 在 smPlaceDisc 内逐帧同步：
+        直径 d = 2*R*s ；窗口 left = cx-r, top = cy-r ；
+        内层 transform = translate3d(r-cx, r-cy, 0)
+      关键：窗口必须用【真实盒子尺寸】表达半径，不能用 transform:scale ——
+      缩放会把里面的文字一起放大，文字就不是原尺寸了。
+      内层必须反向平移，否则内容随圆心移动整体偏移。
+      写成 (r, r) 是典型错误，正确的是 (r-cx, r-cy)。
+      这里用纯盒子裁剪（border-radius + overflow:hidden），
+      不是 clip-path —— clip-path 已两次确认在该 WebView 上绘制失效，绝不要用回去。
+  (3) 文字淡出快于圆收缩，保证圆还在收时圆内已无字，
+      避免文字贴在圆边缘被切一半。实测收起全程"圆外露字风险帧数 = 0"。
+
+  【v18：动画流畅度的三条硬规则 —— 卡顿几乎都源于违反它们】
+  (1) 逐帧路径上【绝不写 width/height/left/top】。
+      这四个属性会触发布局重算（reflow），16ms 一帧扛不住，表现就是卡。
+      只能写 transform 和 opacity（合成器处理，不重排不重绘）。
+      早期 v17 的裁剪窗口正是逐帧改 width/height/left/top —— 这就是卡顿根因。
+  (2) 裁剪窗口改用 transform 表达：
+        .search-clip  固定尺寸 2R×2R，用 translate(cx-R, cy-R) + scale(s)
+        .search-clip-inner  反向 translate + scale(1/s)
+      内层反算公式：窗口内坐标 x → 视口 tx + s*x，要求等于内容坐标 u，
+        故 x=(u-tx)/s → 内层 translate(-tx/s, -ty/s) scale(1/s)。
+      这样文字既不被放大，也与视口严格对齐。实测 s 取 0.2/0.5/0.8/1 时
+      视口映射恒为 (0, 196.5, 393)，完全还原。
+      s 极小时 1/s 会爆炸，故给 s 设下限 0.001（此时圆不足 1px，不可见，无影响）。
+  (3) 【不要逐帧读布局】：window.innerWidth / offsetWidth / getBoundingClientRect
+      都会强制同步布局，是另一个隐蔽卡顿源。
+      做法：元素引用缓存在 __smCache，视口尺寸只在动画开始时 smMeasure() 读一次，
+      动画过程中全部复用。写入前比对上次字符串，相同则不写。
+
+  【当前速度参数（v22）】
+    SM_DUR = 260ms（历次：520 → 380 → 260）。260 接近 Material 标准动效 200~250ms 的节奏。
+    smEaseSoft = p*(2-p)*0.10 + p*0.90（v22 收紧了尾部缓出系数 0.15→0.10）。
+    展开 opacity = k^0.38，收起 opacity = 1-k^0.36（遮罩仍用线性 k）。
+    实测展开：40ms 直径 255px / 顶栏 0.48；120ms 815px；240ms 1735px / 0.99；
+             约 240ms 完成。收起：240ms 内直径与正文都归零。
+    调整指引：
+      - 只想"更快"→ 改 SM_DUR（260 已相当快，200 会更利落，低于 180 会显突兀）；
+      - 想"起步更猛"→ 减小淡入指数（0.38→0.30）；
+      - 想"收尾更缓"→ 增大 smEaseSoft 里的 0.10。
+    重要：缩短 SM_DUR 只是改变时长，【不会降低单帧工作量】。
+    若设备上仍显慢，应继续优化单帧写入量或图层数，而不是一味缩短时长。
+
+  【v20：圆盘兼任三职 —— 视觉圆 / 裁剪窗口 / 正文容器（单层）】
+  用户指出本质："现在主要是遮罩负责控制搜索界面的是否可见，而并非重绘搜索界面"。
+  也就是：之前是「圆盘画色块 + 独立裁剪窗口控制正文可见性」两层结构，
+  每帧要合成两张全屏级图层，这才是卡顿的根源。
+  现行结构（务必保持）：
+    .search-mask                     定位层（z-index:5，低于 .home-top 的 8）
+      └ .search-mask-disc            圆盘：border-radius:50% + overflow:hidden
+          └ .search-disc-pad         偏移层：反向平移，把正文还原到视口坐标
+              └ .search-body         正文滚动容器
+  关键点：
+    (1) 圆盘【同时】是视觉圆、裁剪窗口、正文容器。圆长大多少，正文就露出多少，
+        圆形动画本身就是搜索界面的可见性来源，不存在"另画一层"。
+    (2) 圆盘尺寸用【真实 width/height/left/top】逐帧写，不用 transform:scale。
+        原因：scale 会把正文一起放大，必须再反向放大 1/s 抵消，
+        s≈0.01 时就是 100 倍，GPU 纹理爆炸会卡死（v19 教训）。
+    (3) 正文偏移 = translate(-left, -top)，即把圆盘坐标系还原成视口坐标系，
+        正文因此与视口严格对齐、文字永远 1:1 原尺寸。
+    (4) 每帧只碰 2 个元素（disc 尺寸 + pad 位移），实测：
+        直径 245→633→848→1093→1305→1582→1771→1791px 全程跟随，
+        正文偏移恒等于 (-left,-top)。
+    (5) 收起时直径与正文 opacity 同步衰减：1589→1349→1097→873→657→422→207→0，
+        "圆外露字风险帧数 = 0"，终态直径 0、偏移复位、遮罩隐藏。
+
+  【v24：换成"固定尺寸 + 纯 transform"实现（用户要求换实现方式）】
+  用户关键提示："只要动画，屏幕外的部分无需实时渲染"。
+  这才是性能问题的正解 —— 不是让每帧更省，而是根本不要渲染屏外部分。
+
+  (1) 【最重要】给遮罩容器加 overflow:hidden。
+      圆盘逻辑尺寸是屏幕对角线的正方形（约 1799×1799），但视口只有 393×851，
+      圆超出屏幕的部分永远看不到，浏览器却在为整张纹理做栅格化。
+      容器 inset:0 恰好等于视口，overflow:hidden 后栅格化范围被裁到视口：
+        1799² = 3,236,401 px²   →   393×851 = 334,443 px²
+      约减少 9.5 倍。注意它裁的是栅格化范围，不改变圆的形状（border-radius 仍生效）。
+
+  (2) 圆盘尺寸【全动画固定不变】，改用 transform 表达大小：
+        translate3d(cx, cy, 0) scale(R*s / (D/2))
+      尺寸一次算好、动画中不写 width/height/left/top —— 零 reflow。
+      之前每帧改 4 个布局属性能触发 4 次重排，是卡顿主力。
+
+  (3) 正文反向缩放 k=1/sc 必须设上限（SM_K_MAX=2.5）。
+      圆盘很小时 sc 也小，k 会飙到十几倍，浏览器要为正文生成"放大几十倍"的纹理
+      —— 这正是 v19 卡死的直接原因。限制后早期几帧文字略大，
+      但此时圆仅几十像素、根本看不清文字，观感无损。
+      实测正文放大从 6.87x 起步降到恒定 ≤2.5x。
+
+  (4) 圆盘 scale 与正文 scale 始终互为倒数（0.99535 × 1.00467 ≈ 1），
+      所以终态文字是 1:1 原尺寸、与视口严格对齐。
+
+  【v23：首次点击卡顿的三个来源与解法（别的动画也照此办）】
+  现象：页面加载后第一次点搜索键会僵一下，第二次就顺畅。
+  本质是"首次建层 + 首次栅格化 + 首帧被 JS 抢占"三件事挤在同一帧。
+  (1) 【大头】不要用 display:none 控制遮罩显隐。
+      display:none → block 会强制首次创建合成层并栅格化那个 1799px 大圆盘，
+      这一帧开销极大。第二次不卡就是层已被缓存。
+      改为常驻 + visibility 切换：
+        .search-mask{visibility:hidden}
+        .search-mask.show{visibility:visible;pointer-events:auto}
+      visibility:hidden 依然不接收触摸、不参与绘制，但图层保留。
+  (2) 合成层预热 smPreheat() ——【v26 重做，务必按此实现】
+      v23 初版只挂 requestIdleCallback(timeout:2500)，问题有二：
+        · timeout 最长 2.5s，用户若先点击就完全没预热到；
+        · 浏览器可能一直"不空闲"，回调干脆不执行。
+      现行 smSchedulePreheat() 用【多时机触发 + 只做一次】：
+        a) 首屏后的下一帧（双 rAF）—— 最早，覆盖绝大多数点击；
+        b) load 事件后 120ms —— 资源就绪，最接近真实可用状态；
+        c) requestIdleCallback(timeout:800) —— 空闲兜底；
+        d) setTimeout(600) —— 绝对兜底，不依赖任何事件。
+      靠 __smPreheated / __smPreheating 双标记保证只执行一次。
+      预热动作：把圆盘摆到"最终满屏状态"、opacity:0 可见一帧、强制 offsetWidth，
+      然后复位。
+      【两个必须遵守的细节】
+        · 必须用 opacity:0 隐藏，【不能】用 visibility:hidden ——
+          后者会让浏览器跳过栅格化，预热等于白做；
+        · 复位时必须传【搜索键圆心】而不是 (0,0)：
+          传 (0,0) 会让半径按"左上角到右下角"算成 1883px，
+          把预热好的 1799px 尺寸改掉，导致点击时又重建一次层（前功尽弃）。
+      复位用"rAF + setTimeout(150) 双兜底 + 幂等标记"，
+      避免 rAF 被节流时卡在"可见但透明"的中间态。
+      验证标准：预热前后直径必须保持同一数值（如 1799px），
+      展开时不应再触发尺寸重写。
+  (3) 首帧不要做重活：renderSearchHist() 会构建一批 DOM，
+      与动画启动同帧执行会抢走第一帧。推迟 40ms 到动画进行中再渲染，视觉无感。
+  (4) 【v25】进入搜索界面不要自动聚焦输入框。
+      openSearch() 里原本有 inp.focus()（延后到 SM_DUR*0.62 执行），
+      会造成一进界面就弹键盘。现已移除，理由有三：
+        ① 用户明确要求只先看到界面，需要输入时自己点；
+        ② 键盘弹出会缩小 visualViewport，圆的尺寸/圆心在播放途中被重算、动画变形；
+        ③ 键盘与圆形转场同时出现，观感杂乱。
+      用户点输入框时浏览器会自然唤起键盘，无需预先 focus。
+      若将来要恢复，务必延后到 SM_DUR 之后（等圆完全铺开），否则会打断动画。
+      另外确认输入框没有 autofocus 属性。
+
+  【v21：动画必须由 requestAnimationFrame 驱动（重要，别再改回去）】
+  连续多版都被反馈"慢/卡"，最终定位到驱动方式错了：
+  v13~v20 一直用 setTimeout(step,16) 推进动画。
+  为什么 setTimeout 会显得慢：
+    - 与屏幕刷新不同步，可能一帧内跑两次、也可能错过刷新；
+    - 每次都触发样式重算，帧间隔实际在 16~33ms 之间抖动；
+    - 主观上就是"忽快忽慢、整体偏慢"。
+  正确做法（现行实现）：
+    * 优先 window.requestAnimationFrame：与 60Hz 刷新同频，
+      且在重绘前调用，连续改样式被合并成一帧一次布局，天然流畅；
+    * 保留 setTimeout(16) 作为回退：rAF 在后台/被节流 WebView 里可能完全不触发，
+      只用 rAF 会停在第一帧。用 60ms 看门狗检测，超时则永久切到 timer 模式；
+    * 两者共用 Date.now() 时间基准，所以帧率变化不影响动画总时长（380ms 恒定）。
+  实测：rAF 模式 24 帧、最大帧间隔 19ms、无异常，
+        直径 266→528→776→1019→1247→1463→1685→1791px 平滑推进。
+  曾经因为"AI 浏览器工位后台 rAF 不触发"就弃用 rAF，这是误判：
+  用户是在前台交互，前台 rAF 完全正常。环境测得的现象不能直接当成产品结论。
+
+  【v19 两个必须记住的坑】
+  (1) 裁剪窗口【不能用 transform 缩放正文】。
+      曾把正文放进圆盘内部、用 scale(1/s) 反向抵消，想让文字保持原尺寸。
+      数学上没错，但 s 很小时（动画起步 s≈0.01）内层要放大 100 倍，
+      GPU 必须生成超大纹理，真机直接卡死 —— 这就是"还是卡"的根因。
+      正确做法：裁剪窗口用【真实盒子尺寸】（width/height/left/top）表达半径，
+      内层只做纯平移（-left,-top），文字永远是 1:1 原尺寸。
+      虽然改尺寸有 reflow，但只动一个元素，实测远优于缩放方案。
+      结论：transform 免重排的前提是"不放大内容"，一旦要放大几十倍就会反噬。
+  (2) 半径归零要判断 s 而不是 r=R*s。
+      s 会留浮点残值（如 0.034），此时 r 仍有 30px，裁剪窗口停在非零尺寸，
+      表现为"收起了但还留一个小圆斑"。
+      正确：if(s<=0.0001) 才置零；收尾调用也要传真实圆心
+      （传 (0,0) 会让圆心跳到左上角，且与应用缓存冲突）。
+  (3) 动画帧函数里【绝不能】写 try{}catch(e){} 空吞异常。
+      一旦 fn 抛错，每帧都抛、表现成"完全没动静"，而控制台一片安静，
+      会被误判为"参数没生效"。现行 smRunAnim 会把异常记到 window.__smDiag
+      并 console.error 一次，方便真机排查。
+
+  【其他必修项】
+    (1) .search-mask 不能设 overflow:hidden（圆盘远大于视口，会被裁成方块）。
+    (2) 输入框聚焦推迟到 SM_DUR*0.62，避免键盘弹起改变视口导致圆盘重算。
+    (3) 结果跳转用 closeSearch(true) 立即关闭，不等动画。
+    (4) closeSearch 用 __smBusy 防连点。
+    (5) 所有 opacity 写 inline style，不用类名组合触发（同步连加两个类只算一次样式）。
+
+  【验证方法】jsdom 装载 sm* 函数后：
+    - 采样 disc.style.transform 的 scale，须单调且中间值密集；
+    - 校验 R >= 四角最远距离（覆盖全屏）；
+    - 校验收起起始圆心 x 等于叉号中心 x。
+    实测：展开 scale 0.22→0.50→0.65→0.78→0.85→0.93→0.98→1，R=900 ≥ 需 895；
+          收起起始圆心 x=365.5（叉号），scale 0.76→…→0。
+
+8.9 【textContent vs innerHTML】菜单项 label 含 SVG 时，必须用 innerHTML 渲染。
+    showCtx() 里原本写的是 btn.textContent = it.label，
+    而 label 是 setIco('note',15) + ' 撰写动态' 拼出来的 HTML 字符串。
+    textContent 会把 <svg viewBox=...> 当成纯文本原样显示 ——
+    用户看到的就是"没有图标 + 一堆尖括号乱码"。
+    影响范围：所有走 showCtx 的菜单（加号新建菜单、表格右键菜单、图片菜单等），
+    它们全部使用 setIco(...)+文字 的 label 形式，所以是全局性 bug。
+    修复：改用 btn.innerHTML = it.label。
+    安全性：label 由内部代码生成，不含用户输入，无注入风险；
+    若将来 label 里要放动态/用户内容，必须先转义。
+    排查手法：菜单显示异常时，先看渲染语句是 textContent 还是 innerHTML，
+    再确认 label 来源是否含标签。
+
+8.10 多余的闭合标签（如 </svg></svg>）浏览器会静默容错，但属脏代码，应清理。
+    本文曾出现 8 处重复 </svg>，虽不影响渲染（解析器直接忽略），
+    但会干扰阅读与后续 diff。清理后需重新跑 node --check。
+
+■ 8. 已知的坑（历史血泪，务必避开）
+
+8.1 重复定义覆盖：同名函数在文件里出现两份，后一份会静默覆盖前一份。
+    （readerPageHTML 曾有两份，导致阅读器一直用旧的块结构。）
+    改完用 grep 数一下关键函数出现次数。
+8.2 整段切片替换（从 A 函数切到下一个注释）会误删中间的函数，
+    曾经把链接支撑代码整段删掉导致启动即 ReferenceError。
+    替换前后都要检查被删区间里有哪些函数。
+8.3 不要把 <div id="fsBody"> 从 HTML 里删掉；清空容器前先持有引用
+    （window.__fsBodyEl），否则编辑器打不开或白屏。
+8.4 删除函数前先 grep 调用点；删完 boot 流程里还调用就会整页白屏。
+8.5 自动认领无主作品会让切账号后作品“变成别人的”，已移除；
+    作品作者只认 uid。
+8.6 阅读器是横向分页，任何“定位到某块”的逻辑都必须先把分页器翻到那一页，
+    再在页内滚动；只调 scrollIntoView 会滚到屏幕外的竖排内容，表现为“没反应”。
+8.7 非平滑跳页要先关 scroll-snap 再设 scrollLeft，否则会被吸附回去。
+
+
+8.8 同名函数重复定义会让“看似已实现”的功能静默失效：
+    曾经 renderNotify() 存在两份（旧版纯列表 + 新版分页器），后一份覆盖前一份，
+    结果通知的二级栏目点得动、内容却永远不变（因为页面里根本没有 #notifyTrack）。
+    排查手法：grep -c "^function 函数名(" 逐一确认关键函数只有一份；
+    本次已删除重复的 renderNotify 与 notifyCard。
+
+■ 9. 超链接系统（暂缓总结 —— 尚有 bug）
+
+    - 用户明确要求：本次总结先不写超链接部分。
+    - 当前状态：编辑界面点击链接可跳转；预览（阅读器）界面点击链接仍无反应，
+      正在排查（容器级捕获监听 + previewLinkGo 先切模块再定位）。
+    - 因此：不要基于本文件或旧版本对链接逻辑下结论；改链接前先看现场代码
+      （navigateLink / previewLinkGo / bindReaderTap / revealBlockEl / readerReveal）
+      并向用户确认现象，再动手。
+
+
+■ 11. 用户暗水印覆盖层（实验功能，2026-10-31 起）
+
+  目的：不是防截图（APK 已用 FLAG_SECURE 挡系统截图/录屏），而是防“手机翻拍”
+        外流——拍出来的照片上带着当前登录用户的身份信息，便于追责。
+
+  物理前提（必须理解，否则会误以为做不到）：
+  - 屏幕只发光，相机只拍光。像素之间若没有亮度差，翻拍同样拍不到，
+    所以“屏幕完全看不见”与“翻拍能看见”互斥。
+  - 唯一可行区间是“肉眼几乎不可见，翻拍后靠对比度拉伸可读”的窄带，
+    幅度通常要 2%~6% 不透明度；低于 1.5% 基本会被相机噪声与 JPEG 吃掉。
+
+  当前实现（平衡档 3%）：
+  - DOM：<div id="wmLayer"> 固定定位、left/top:-25%、宽高 150%、rotate(-20deg)、
+    z-index 99999、pointer-events:none、user-select:none、contain:strict。
+  - 内容：`昵称 · UID前8位 · 年-月-日`，按屏宽/屏高铺满行与列
+    （每行 flex + gap 52px，行距 44px），静态渲染，零动画零帧开销。
+  - 透明度：CSS opacity:.03（常量 WM_OPACITY，改这一个值即可调档：
+    1.5% 隐蔽 / 3% 平衡 / 6% 明显）。
+  - 颜色：浅色模式 #0d1520，深色模式 #ffffff（body.dark 覆盖），
+    保证两种主题下都是“比背景略深/略亮”的微弱差异。
+  - 刷新时机：启动时 updateWatermark()、进入「我的」页时（覆盖登录/退出/改名后）、
+    窗口 resize 防抖 300ms。
+  - 调档建议：先用 3% 拍一张真机照片，在相册里把“对比度”拉高看能否读出；
+    读得出再往下压到 2%，读不出就升到 4%~6%。
+
+
+■ 12. 图片盲水印（DCT 中频 QIM，无原图可提取）
+
+  目标：创作者插入的图片自动带作者指纹，图片外流后管理员可在本应用内反查是谁导出的。
+
+  算法（纯 JS，无依赖）：
+  - 亮度 Y = 0.299R+0.587G+0.114B，减 128 后按 8×8 分块；
+  - 每块做 2D-DCT（正交归一，WM_COS 预计算 8×8 基矩阵，wmDct8 / wmIdct8）；
+  - 在 (u=2,v=3) 与 (u=3,v=2) 两个中频系数上做 QIM：
+      d = c1 - c2，目标 d = ±WM_DELTA（bit=1 取 +13，bit=0 取 -13），
+      delta=(target-d)/2，c1+=delta、c2-=delta；
+  - IDCT 回像素，把 Y 的增量平均加到 R/G/B（保色相），clamp 0..255；
+  - 全图按块序号循环重复 128bit 载荷，提取时逐位多数表决。
+
+  载荷 128bit 布局：
+    8bit  magic(0xA5) | 32bit FNV-1a(作者 UID) | 24bit FNV-1a(作品 id)>>8
+    | 24bit 秒数（自 2020-01-01）| 16bit 校验和（前 88 位加权）| 补 0
+  反查时不存明文：把本机账号表 / 世界注册表逐个算 FNV-1a 与哈希比对，
+  命中即显示用户名与世界名，因此不需要服务器、不需要数据库。
+
+  插入链路（handleFile）：
+  - 仅图片（GIF 动图跳过，重编码会丢帧）；
+  - 等比缩到最长边 1280（同时控制 localStorage 体积）；
+  - 白底填色 → drawImage → wmEmbedCanvas → toDataURL('image/jpeg',0.9)；
+  - 块记录 file.wm=true，卡片上显示「🔒 水印」。
+
+  解析入口（管理员）：
+  - 「我的 → 三条杠 → 账号与设置」列表里多一项「🔍 水印检测」（仅 isAdmin() 可见）；
+  - 选图 → 画布读像素 → wmExtractCanvas（同样 8×8 DCT 读系数差、多数表决）
+    → wmDecodeBits（校验 magic 与校验和）→ wmResolve（哈希反查账号/作品）
+    → 显示 作者 / 作品 / 时间 / 校验是否通过 / 置信度 / 采样块数。
+
+  已知边界：
+  - 抗 JPEG 重压缩、缩放、轻度裁剪；强旋转、大面积遮挡会失败；
+  - 会重编码，PNG 透明通道被白底取代（动图跳过）；
+  - 提取器只在本应用内有效（同源），外部工具无法解析；
+  - WM_DELTA 越大越稳但越可能看出块状痕迹，13 是当前折中值；
+  - 视频不做逐帧盲水印（手机端重编码不现实），后续用播放层明文+封面帧方案。
+
+■ 10. 补充记录（用户后续追加区）
+
+【2026-11-25 v78 —— 修"第一次进入顶栏就没了"】
+  用户反馈：v77 之后第一次进入顶栏就没了。
+  根因：层级矛盾 —— 替身 .ct-topbar(903) 被 .reader-view(905) 整个盖住，
+        而预览顶栏 opacity=te 在动画前期≈0，
+        于是"替身被遮挡 + 预览顶栏透明" = 顶栏完全不可见。
+  修复：
+  1) 替身 z-index 903 → 909（高于 reader-view 905 与飞行图片 906）；
+  2) 替身全程 opacity:1，不再淡出；收尾直接移除，
+     由已完全显现的预览顶栏无缝接替。
+  验证：替身 909 ✓、全程不透明 ✓、收尾移除 ✓。
+  教训：交叉淡变的两个元素必须保证"任一时刻至少一个可见"；
+        新层先就位显现，旧层再撤走。
+
+【2026-11-25 v77 —— 修第二次进入时顶栏与模块栏消失】
+  用户反馈：第二次进入时顶栏和模块栏都没了。
+  1) te 终点不到 1：te=min(1, e*0.75)，e=1 时只有 0.75，
+     顶栏永远 75% 半透明，看起来像消失。
+     修复：te=min(1, e*1.4)，e≥0.72 即完全显现。
+  2) 模块栏高度缓存可能被记成 0：收尾重置 _h=0 后重测，
+     若元素未完成布局 offsetHeight=0，则 translateY 失效、模块栏出不来。
+     修复：兜底顺序 offsetHeight → --tb-h → 52。
+  验证：te 在 e=1 时为 1.0（旧 0.75）✓、_h 三级兜底齐备 ✓。
+
+【2026-11-25 v76 —— 底色完整覆盖 + 图片交接无空白】
+  用户反馈：① 卡片底色没有完全覆盖屏幕就切详情页，边缘割裂像卡；
+            ② 图片不要重新渲染，重渲染会导致图片区域空白几毫秒。
+  1) 覆盖：终点由 innerWidth/innerHeight 改为
+     max(innerWidth, clientWidth) 等取值，并四周外扩 1px（left/top -1、尺寸 +2），
+     消除亚像素与取整误差导致的边缘缝隙。
+  2) 图片：收尾时先让详情 hero 变 opacity:1 开始绘制，
+     飞行图片 .ct-cover 暂不移除（位置完全重合），60ms 后 hero 绘制完成再移除。
+     同时把飞行图片终点圆角改为 14px 与 hero 一致，避免边角突变。
+  验证：终点外扩 ✓、起点 -1 ✓、hero 先显示 ✓、coverEl2 延后 60ms 移除 ✓、圆角一致 ✓。
+
+【2026-11-25 v75 —— 底色颜色渐变到详情页底色】
+  用户要求：动画过程中卡片底色的颜色要从卡片原色慢慢变成详情页背景色。
+  实现：
+  1) 新增 dbgParseColor（支持 #rgb/#rrggbb/rgb/rgba）与 dbgMixColor（线性混合）。
+  2) applyFrame 内：fillEl.style.background = dbgMixColor(tint, --ui-bg, p)，
+     用 raw p 驱动，与底色尺寸同节奏。
+  3) 收尾时 page/pager 背景改为 --ui-bg（原先写 tint），
+     保证动画终点与页面底色一致，不再跳色。
+  验证：两个工具函数 ✓、混合色调用 ✓、目标色读 --ui-bg ✓、
+        收尾用同一终点色 ✓；颜色插值实测
+        #fff→#f5f5f5 逐档正确，深色 #1b2130→#0f1115 亦正确。
+
+【2026-11-25 v74 —— 底色延后淡出，兜住主页露出】
+  用户建议：动画完毕后让卡片底色多留一点点时间，避免主页内容露出来。
+  分析：收尾当帧同时做 rv 显示 + 移除转场层 + 底色瞬间消失；
+        但 rv 的样式要到帧末才绘制，底色同帧消失就会露出主页。
+  修复：底色改为分段退场 ——
+        收尾当帧只显示 rv、移除顶栏替身与飞行图片；
+        +60ms 开始淡出（120ms）；+200ms 才 display:none。
+        因 v73 已统一底色，这段多留与淡出不可见，但能兜住空档。
+  验证：延后 60ms ✓、淡出 120ms ✓、淡完才 none ✓、play() 在 p=1 停止不干扰 ✓。
+
+【2026-11-25 v73 —— 统一底色，消除衔接跳色】
+  用户指出：卡在"卡片底色 ↔ 页面底色"切换时，建议直接用卡片底色当页面底色。
+  确认颜色：.ct-fill = #fff（卡片底色）；.reader-pager = #f5f5f5（--ui-bg）
+            → 动画结束移除前者时从白跳灰，观感是"卡一下"。
+  修复：动画开始即把 pager/page 的 background 设为 tint；
+        收尾不清空 background 而是继续保留 tint；.reader-page 同步处理。
+  验证：pager/page 在动画期间用 tint ✓、收尾保留 tint ✓、page 也统一 ✓。
+  结论：转场交接层的底色必须完全一致，否则会被误判为性能卡顿。
+
+【2026-11-25 v72 —— 正文裁剪到底色范围 + 结尾闪修复】
+  用户要求：① 卡片底色上要加一层遮罩，只有底色以内才能渲染详情文字；
+            ② 动画结束后仍会闪一下、卡一下主页原来的界面。
+  1) 裁剪：把 .reader-pager 当裁剪窗口（position:fixed + overflow:hidden），
+     left/top/width/height 逐帧跟随底色矩形，z-index:907；
+     内部 #readerTrack 反向 translate 抵消窗口位移，正文仍停在原位。
+     收尾清空 position/left/top/width/height/zIndex/overflow 与 track 的 transform。
+  2) 闪烁：收尾回调开头先同步 applyFrame(1)，补齐全最后一帧 ——
+     play() 的定时器可能停在 p=0.97，收尾却已触发，导致在"差一点"的状态切换。
+  验证：裁剪窗口各项 ✓、反向位移 ✓、z-index 907 ✓、收尾恢复 ✓、
+        收尾前强制终点帧 ✓。
+
+【2026-11-25 v71 —— 修复卡片底色实际点击时不动（display:none 未恢复）】
+  用户反馈：审查模式全过了，但实际动画里卡片底色依旧没有动。
+  根因：收尾会把 #ctFill 设成 display:none 以彻底移除；而 startLayers()
+        下次复用的是同一个 #ctFill 元素，却从未恢复 display，
+        导致第二次之后的动画里底色完全不在渲染树中。
+        审查模式因为验证时通常走首次路径/不同分支，所以看不出问题。
+  修复：startLayers() 开头显式恢复
+        fillEl.style.display=''; fillEl.style.visibility='';
+  附带排查结论：复用 DOM 的动画层要区分两类属性 ——
+    每帧重算的（left/top/width/height/opacity）安全；
+    不在帧循环里的（display/visibility/background/transform）必须在开始时重置。
+  验证：startLayers 已含 display/visibility 重置 ✓。
+
+【2026-11-25 v70 —— 底色改线性展开 + hero 不重渲染】
+  用户反馈：① 卡片底色没有展开动画，到某百分比直接填充；
+            ② 预览界面的图片不要重新渲染，应与卡片图一致。
+  1) 底色：由 fe=e 改为 fe=p（线性）。
+     ease-in 前期极慢（p=0.2 仅 4%、0.4 仅 17%），看起来像"没动然后突然铺满"。
+     改线性后 p=0.2 就有 20%、0.4 有 40%，全程可见匀速展开。
+     图片仍用 e —— 两者曲线有意不同：底色负责空间感、图片负责节奏感。
+  2) hero：废弃 v68 的"移除 src 再装回"（虽不重下载但仍会重新解码重绘）。
+     改为保留 src 不动、仅 opacity:0 隐藏，结束时只恢复 opacity，
+     图片元素从未离开渲染树，复用同一份已解码位图，零重绘。
+     另加一次 Image() 预加载兜底（命中缓存则同步返回）。
+  验证：fe=p ✓、不再用 e ✓、hero 不移除 src ✓、finish 不重设 src ✓。
+
+【2026-11-25 v69 —— 再提速 + 收尾分帧消除卡顿】
+  用户反馈：① 动画速率再快一点；② 动画完毕与界面衔接时会卡一下。
+  1) 提速：入场/出场 TOTAL 380→300ms，FADE 460→380ms。
+  2) 卡顿根因：收尾在同一帧内做 rv 显示 + 移除3个转场层 + 清理6类内联样式，
+     整页样式重算与重绘压在单帧。
+     修复：按"是否影响画面"拆两帧 ——
+       第1帧：rv 可见 + 移除转场层（视觉切换必须同帧，否则露空档）
+       第2帧：清空内联样式 + 装回 hero src
+     清理用 rAF + setTimeout(32) 双保险（rAF 在部分 WebView 不触发），
+     并用 __cleanDone 保证只跑一次。
+  验证：TOTAL/FADE 已生效 ✓、清理已推迟 ✓、双保险齐备 ✓、幂等 ✓。
+
+【2026-11-25 v68 —— 底色图片同步 + 避免图片重复加载】
+  用户反馈：① 卡片底色联动没联动好；② 预览界面的图片不要多加载，
+            动画里那一张就够了。
+  修复：
+  1) 底色进度由 0.25+e*1.05 改为直接 fe=e，与图片共用同一条曲线，
+     两者同步推进、同时到位。原先的起点偏移是为防 0×0，但 dbgLerp 写法
+     在 p=0 时本就得到卡片尺寸，偏移属多余且破坏同步。
+  2) 详情 hero 若为 <img>，动画期间摘掉 src 并暂存到 __savedSrc，
+     收尾时装回，避免与 .ct-cover 的 background-image 重复下载同一张图。
+  验证：fe=e ✓、旧公式仅存于注释 ✓、src 摘除/恢复逻辑齐备 ✓、
+        仅对 IMG 生效 ✓。
+
+【2026-11-25 v67 —— 修正收尾推翻动画结果的问题（审查/播放一致性）】
+  用户反馈：审查里顶栏渐变、模块栏弹出、底色都对了；
+            关掉审查正常播放全都不对，只有图片一致。
+  根因：收尾里"置0再淡入"把 applyFrame(1) 的最终状态推翻重做，
+        模块栏被重新藏起、正文重新淡入、顶栏受整层 opacity 干扰。
+        图片不在这批重置范围内，所以只有它看起来一致。
+  修复：
+  1) 收尾改为"清空内联、交还 CSS"，不再重设 .reader-page / .reader-tabs 透明度；
+     清理项：page(t/o)、tabs(transform/origin/o)、clip(height/o/_h)、
+            top(t/o)、pager(bg)、hero(t/o)。
+  2) 栅格化预热不再设 rv.style.opacity='0'（会连顶栏模块栏一起藏），
+     只 add('show') 让其进渲染树。
+  3) .reader-page 改为每帧 querySelectorAll 重新取（可能被 pager 替换）。
+  验证：收尾不再置0淡入 ✓、六类内联清理齐备 ✓、预热不再改整层透明度 ✓。
+
+【2026-11-25 v66 —— 修复审查模式与自动播放不一致】
+  用户反馈：审查模式里看着到位了，关掉审查后正常进入动画却不是一样的效果。
+  原因：顶栏渐变被两处同时驱动 ——
+        play() 之后的 rtop.style.transition='opacity 420ms'; opacity='1'
+        与 applyFrame 每帧写的 rtopF.style.opacity 互相覆盖，
+        transition 未跑完即被逐帧值打断，最终表现不确定。
+        审查模式走纯逐帧（不执行那段），所以看起来不同。
+  修复：删除该处 CSS transition，顶栏渐变统一由 applyFrame 的 te 负责。
+  验证：两条路径均调用 applyFrame ✓、rtop 的 transition 已移除 ✓、
+        rtop 由逐帧控制 ✓、审查分支正确 return ✓。
+
+【2026-11-25 v65 —— 模块栏改为平移滑出 + 与顶栏等高】
+  用户澄清：要的是模块菜单藏在顶栏下面、到进度时往下移动到指定位置；
+            并要求模块菜单与顶栏高度一致。
+  此前两版都被否决：scaleY 会压扁文字(v63)、height 像拉帘子(v64)。
+  最终实现：
+  1) .reader-tabs 与 .reader-top 都用 height:var(--tb-h,52px)，等高。
+  2) .reader-tabs-clip{overflow:hidden;height:var(--tb-h)} 作裁剪容器。
+  3) 逐帧 rtF.style.transform='translateY('+(-h*(1-rtP))+'px)'，
+     高度恒定不高；rtP=0 完全藏在顶栏下，rtP=1 正好贴在顶栏下沿。
+  验证：两栏计算高度均 52px 且相等 ✓、translateY 平移 ✓、高度恒定 ✓、无 scaleY ✓。
+  进度：60% 开始滑出、100% 完全就位。
+
+【2026-11-25 v64 —— 模块栏改为抽屉式露出（文字不压扁）】
+  用户反馈：弹出时不要把文字压扁；要的是弹出而不是展开，
+            文字保持原样、位置相对最终位置固定。
+  问题：v63 用 scaleY 做纵向展开，本质是拉伸。虽给标签加反向缩放补偿大小，
+        但位置仍随父层压缩偏移，观感依旧是被压扁。
+  修复：改用裁剪容器方案 ——
+    · 新增 #readerTabsClip{overflow:hidden} 包裹 #readerTabs；
+    · 逐帧设 clip 的 height = 自然高度 × rtP，内部模块栏完全不设 transform；
+    · 文字因此保持正常尺寸与位置，只是可见区域逐渐变高（抽屉式露出）。
+    · 自然高度缓存到 clip._fullH，避免每帧强制布局。
+    · finish / openPreview 均复位 height、opacity 与 _fullH。
+  验证：clip 结构 ✓、overflow:hidden ✓、不再使用 scaleY ✓、
+        内部无 transform ✓、60~100% 映射正确 ✓、清理逻辑齐备 ✓。
+
+【2026-11-25 v63 —— 模块栏改为 60%~100% 从顶栏下沿弹出】
+  用户要求：入场动画到 60% 时模块栏从顶部菜单下边缘弹出，100% 时完全展开到位。
+  实现：applyFrame 内用 rtP=(p-0.6)/0.4 控制，
+        transform-origin:50% 0 + scaleY(rtP) + 同步 opacity；
+        标签用 scaleY(1/rtP) 反向补偿，避免文字被压扁。
+  关键决策：
+  1) 用 raw p 而非 ease 后的 e —— 需求按百分比定位，e 在 60% 处仅约 0.17，
+     用 e 会导致模块栏几乎不动、100% 时也展不完。
+  2) 用 scaleY 而非 max-height —— 不影响 tab-ind 的 offsetWidth 测量。
+  3) 移除 .reader-tabs.rt-in 的 CSS animation —— 它会覆盖内联 transform
+     与逐帧控制冲突；openPreview 只保留清状态与校正指示器。
+  4) finish() 清理 transform/transformOrigin/opacity 及标签内联 transform。
+  验证：映射 (p-0.6)/0.4 ✓、scaleY+顶边原点 ✓、标签补偿 ✓、rt-in 已移除 ✓、
+        finish 清理 ✓；进度表 60%→0%、80%→50%、100%→100%。
+
+【2026-11-25 v62 —— 动画期间隐藏详情界面 hero】
+  用户反馈：详细界面里的图片不要提前显示。
+  原因：done() 打开详情界面后，其内的 .pv-hero 已渲染，
+        与飞行中的转场图片重叠，看到两张图。
+  修复：三处处理 ——
+    1) done() 后立即将 rv 内 .pv-hero 设 opacity:0；
+    2) applyFrame 每帧再兜一次；
+    3) finish() 恢复（清空内联值）。
+    选择器用 heroSelOf(kind)，自动覆盖三种卡片。
+  说明：opacity 不影响 getBoundingClientRect，measureHero 仍能测到正确坐标。
+  验证：done 后隐藏 ✓、每帧隐藏 ✓、finish 恢复 ✓、三种卡片覆盖 ✓；
+        此前修复（pager 底色/主页兜底/fe 起点）均仍生效 ✓。
+
+【2026-11-25 v61 —— 动画期间清除详情界面底色】
+  用户反馈：审查时发现卡片底色之外还多一块，是详情界面的底色。
+  定位：逐个元素查 background，发现 .reader-pager 带
+        background:var(--ui-bg,#f7f8fa)，它是 flex:1 的正文容器，铺满整屏，
+        动画期间透出来形成多余色块。（.reader-view 已在 v58 改为透明）
+  修复：applyFrame 每帧把 .reader-pager / .reader-page 的 background
+        置为 transparent；finish() 时恢复（''）。正反方向都做。
+        CSS 中正常阅读所需的底色保持不变。
+  验证：入场/出场各两处置透明 ✓、finish 恢复 ✓、
+        .reader-pager CSS 底色仍在 ✓、.reader-tabs 白底保留 ✓。
+  另：入场底色尺寸起点修为 0.25（原 e*1.35 在 p=0 时算出 0×0，底色消失），
+      并加每帧 homeView 可见性兜底，防止多条 hideHome 路径把主页藏掉。
+  写入 6.20 节。
+
+【2026-11-25 v60 —— 移除多余的淡出操作】
+  用户反馈：铺开可以了，把之前"隐藏其他内容"的操作去掉（影响观感），
+            但不要影响卡片底色的层级。
+  改动：删除入场 applyFrame 中对 metaEl / coverEl 的手动淡出
+        （1 - min(1, e*1.6)）。底色铺开本身就会盖住它们，无需再淡出。
+  层级确认（未改动）：内容 < #ctFill(6) < .home-nav(7) < .home-top(8) ✓。
+  出场方向本就没有额外淡出，无需处理。
+  验证：两处淡出赋值已移除 ✓、层级链完整 ✓、底色扩张与初始不透明均保留 ✓。
+  写入 6.19 节，含"能用层级解决的遮挡不要再叠透明度动画"。
+
+【2026-11-25 v59 —— 入场底色没有遮罩放大效果】
+  用户反馈：审查时只能看到卡片图片有动画，卡片底色没有遮罩/放大效果；
+            参考出场动画，那边是对的。
+  原因：入场 opacity = e，而 e 为 ease-in，p=0.2 时仅 0.043、p=0.5 时 0.26，
+        底色前半程几乎隐形，看不到铺开过程。出场 opacity 恒为 1 所以正常。
+  修复：
+  1) 底色开头即基本不透明：前 12% 从 0.85 升到 1，其后恒 1；
+  2) 遮罩感改由尺寸扩张承担；
+  3) 尺寸曲线提前 fe=min(1,e*1.35)，p=0.9 即铺满（原来 82%）。
+  验证：p=0.2 透明度 0.043→0.903、p=0.5 0.26→1.0，全程清晰可见；
+        p=0.5 尺寸 26%→35%、p=0.9 82%→100%。
+  已写入 6.18 节。
+
+【2026-11-25 v58 —— 修 reader-view 背景遮挡主页顶栏】
+  用户反馈：渐变有了，但动画过程中主页顶栏又被隐藏，隐藏范围变成全局。
+  原因：.reader-view(905) 自带 background:#f7f8fa。v57 为让顶栏可见
+        把它设为 opacity:1，于是它变成不透明遮板，盖住主页(900)及顶栏底栏。
+  修复：
+  1) .reader-view 背景改 transparent（含 dark 主题）。
+  2) 底色下放：.reader-pager 新增 background:var(--ui-bg,#f7f8fa)，
+     dark 用 #0f1115、black 用 #000；reader-top / reader-tabs 原本就有 #fff。
+  3) 从 body.black / body.dark.black 组合选择器中移除 .reader-view。
+  验证：rv 计算背景为 rgba(0,0,0,0) ✓、pager 有不透明底 ✓、
+        dark/black 规则齐备且已排除 rv ✓、动画中 homeView 恢复 ✓。
+  已写入 6.17 节。
+
+【2026-11-25 v57 —— 修复入场动画四个问题】
+  用户用 Debug 审查逐帧看后发现：
+    ① 卡片底色一出现，主页除顶栏外全部被隐藏；
+    ② 拖滑块看不到顶栏渐变（主页顶栏→作品顶栏）；
+    ③ 作品里的模块菜单没加载；
+    ④ 底色与图片应有动画过程而非直接出现。
+  根因与修复：
+  1) done() → hideHome() 把 .home-view 设 display:none，主页整块消失。
+     → done() 后立即 hv.classList.add('show') 恢复。
+  2) / 3) .reader-view 整层 opacity:0，顶栏(.reader-top)与模块栏(#readerTabs)
+     都在其内，被一起藏掉。→ 改为整层 opacity:1，只把 .reader-page 设透明。
+  4) 顶栏渐变：替身 .ct-topbar 淡出 + 预览顶栏淡入（905>903 可叠加），
+     曲线 e*0.75 比底色慢；正文 (e-0.55)/0.45、模块栏 (e-0.35)/0.5 渐次浮现。
+  验证：homeView 恢复 ✓、底色从卡片尺寸插值 ✓、替身/预览顶栏交叉 ✓、
+        rv 整层可见且仅正文透明 ✓、模块栏与正文分档淡入 ✓。
+
+【2026-11-25 v56 —— Debug 独立成页并移入三道杠菜单】
+  用户要求：把 Debug 菜单单独提出来，提到个人主页三道杠那块。
+  实现：
+  1) 新增 openDebugPage()：独立页面（容器 #debugPage，沿用 .set-page 外观），
+     含返回键、卡片动画审查开关、状态文字、使用说明。
+  2) 三道杠「账号与设置」菜单在「设置」下方新增 Debug 入口，
+     右侧角标随开关状态显示「审查中」。
+  3) 从设置页移除 Debug 分组与开关绑定，避免两处入口状态不一致。
+  4) 状态持久化仍走 localStorage['dsh.dbgCardAnim']，审查分支不变。
+  验证：入口/绑定/独立页/开关/状态/说明齐备 ✓；设置页已无 dbgCardAnim ✓；
+        jsdom 实测页面渲染正常、点击开关后状态变为"已开启 ✓" ✓。
+
+【2026-11-25 v55 —— 修复卡片动画审查不生效】
+  用户反馈：开启开关后没出现滑块，动画还是自动播放完。
+  排查：jsdom 单独测 dbgOpenScrubber ✓、完整测 cardTransition(debug) ✓，
+        说明面板与调用链都正常，问题在"真机上看不见"。
+  原因：
+  1) done() 在审查判定之前执行，打开预览界面后若界面变可见，
+     就表现为"动画直接播完"、滑块被盖住。
+  2) 审查分支用空 catch，异常被静默吞掉。
+  修复：
+  1) done() 之后立即再压 rv 的 opacity:0 + pointerEvents:none，
+     确保审查期间界面不显示。
+  2) 去掉空 catch，改为 console.error + toast，错误可见。
+  3) Debug 分组增加状态显示「已开启 ✓ / 已关闭」，点击时同步刷新。
+  验证：审查模式下 done 已调用、滑块面板创建成功(class 含 on)、
+        readerView opacity 保持 0、滑块控件存在 ✓。
+  当前 md5 c0ebf04d4fc0699f1eb7a0d928b1bd3a
+
+【2026-11-25 v54 —— 新增 Debug·卡片动画审查】
+  用户要求：设置里加 Debug 选项，内含"卡片动画审查"；
+            开启后触发卡片动画时不自动播放，而是出现滑动条对应百分比。
+  实现：
+  1) 设置页新增 Debug 分组 + 开关（localStorage 持久化）。
+  2) 新增 dbgOpenScrubber(title,onChange,onFinish)：底部面板，
+     含 range 滑块（0~1000 映射 0~100%）、百分比显示、
+     播放/回到0%/完成三个按钮。
+  3) 【关键改造】两个方向的动画都由"CSS transition 驱动"改为"逐帧 applyFrame(p)"。
+     transition 无法暂停/定位，逐帧才能被滑块驱动；且自动播放与手动拖动
+     共用同一渲染函数，审查结果即真实动画。
+  4) 审查模式下不自动播放，applyFrame(0) 后返回等待操作。
+  验证：Debug 分组/开关/持久化/滑块/按钮/双方向 applyFrame 全部就位 ✓；
+        transition 驱动已移除 ✓；node --check 通过 ✓。
+
+【2026-11-25 v53 —— 真正修复入场动画结束闪烁】
+  用户反馈：不要硬切，改了之后还是在闪。
+  诊断：v52 的"交叉淡变→硬切"只处理了表象。真正的元凶是
+        .reader-view 未加 .show 时是 display:none、且我们用 visibility:hidden 隐藏它，
+        这两种状态浏览器都【不做栅格化】。
+        硬切到可见那一帧要现场渲染整个界面（顶栏+模块栏+正文+图片），
+        开销集中在一帧 → 闪。
+  修复：
+  1) 去掉 rv 的 visibility:hidden，改用 opacity:0 + pointer-events:none，
+     保持元素在渲染树中可被栅格化。
+  2) 动画进行到 TOTAL*0.35 时提前 rv.classList.add('show') 并置 opacity:0，
+     强制 offsetWidth 触发本帧栅格化 —— 把渲染成本提前到动画期间消化。
+  3) 收尾硬切只改 opacity（0→1）+ 移除转场层，不再触碰 visibility。
+  验证：正向 visibility=hiden 0 次 ✓、初始 opacity:0+pointer-events:none ✓、
+        预热在硬切之前 ✓、预热含 add('show') 与 offsetWidth ✓、
+        硬切只改 opacity ✓。
+  已重写 6.14 节。
+
+【2026-11-25 v52 —— 修复动画结束时的界面闪烁】
+  用户反馈：没看见动画更改；且动画完成后整个界面会闪一下。
+  诊断：v51 的三项改动（FADE 慢渐变/内容淡入/模块栏 scaleY 弹出）参数都在位，
+        但收尾用了"rv 淡入 + 转场层淡出"的交叉淡变 —— 两层同时半透明，
+        亮度跳变 + 底层替身透出，把整段动画的观感盖掉了。
+  修复（正向与倒放都改）：
+  1) 新界面 transition='none' 直接 opacity=1，不做淡入；
+  2) 转场层当场 removeChild（不用 opacity 淡出、不用 display:none 等重算）；
+  3) 硬切完成后再让 .reader-page / .reader-tabs 淡入。
+  验证：正向 rv 硬切 ✓、替身与图片同步移除 ✓、fillEl 直接 display:none ✓、
+        无 150ms 淡出 ✓；倒放同样三项 ✓；v51 三项改动仍在位 ✓。
+
+【2026-11-25 v51 —— 顶栏慢渐变 / 内容淡入 / 模块栏弹出】
+  用户三项要求：① 顶栏渐变慢一点；② 动画结束后内容淡入显示；
+                ③ 作品模块栏要有从顶栏下沿弹出的效果。
+  实现：
+  1) 顶栏淡入独立计时 FADE=460ms（整体 TOTAL=380ms），慢 80ms 拖出尾部。
+  2) 动画结束时把 .reader-page 与 .reader-tabs 先置 opacity:0，
+     再分别延迟淡入（260ms/40ms、240ms/20ms），形成"内容浮现"。
+  3) 模块栏弹出改用 transform:scaleY(.01→1) + transform-origin:50% 0，
+     每个 .reader-tab 用反向 scaleY 抵消文字变形。
+     明确避开 max-height（挤压测量）与 clip-path（本 WebView 绘制失效）。
+  验证：FADE>TOTAL ✓、rpage/rtabs 淡入代码在位 ✓、先0后1 ✓、
+        scaleY/transform-origin/rtUnSquash ✓、未用 clip-path 与 max-height ✓。
+
+【2026-11-25 v49 —— 替身顶栏保持原布局】
+  用户反馈：返回动画过程中主页顶部栏布局不是原本布局，
+            不要因为遮罩而改变顶栏布局。
+  原因：v45~v48 的替身是"新建 div + 拷 innerHTML + 自写 display:flex/padding:0"。
+        .home-top 的子元素 .ht-layer 是 absolute + padding:12px 16px，
+        外层再加 flex 与 padding 会让 absolute 子项被当 flex 子项排布 → 内容挤歪。
+  修复：.ct-topbar 只保留定位样式；改用 cloneNode(true) 完整克隆，
+        再用内联 style 只覆盖 position/top/z-index/pointer-events/height。
+        内联优先级更高，能覆盖 absolute 与 z-index:8；其余布局继承原值。
+
+【2026-11-25 v50 —— 替身创建时机（顶栏又在动画中消失）】
+  用户反馈：v49 之后顶栏在动画过程中又被隐藏了。
+  原因：克隆位置留在 done() 之后。done() → openPreview() → hideHome()
+        把 .home-view 设成 display:none 后，.home-top 的 height 变为 0，
+        if(height>0) 不成立 → 替身根本没被创建。
+  修复：正向克隆移到 done() 之前；倒放克隆移到隐藏 readerView 之前；
+        并去掉 height>0 门槛，改用 (height>0 ? height : 52) 兜底。
+  验证：正向 克隆(240) → done(810) ✓；倒放 克隆(4083) → 隐藏(4712) ✓；
+        两处均有 removeChild 清理 ✓；.ct-topbar 无 display/padding 覆盖 ✓。
+
+【2026-11-25 v48 —— 图片一次性到位 + 模块栏指示器修正】
+  用户反馈两点（都在人物/故事界面）：
+    ① 进入动画图片没有一次性到位，等顶栏和模块栏加载完又位移了一次；
+    ② 模块栏未滑动时，第一个标签的高光底色指示有点问题
+       （世界观界面正常）。
+  原因：
+    ① 预览界面分层渲染，done() 后立刻测 hero 坐标拿到的是中间态；
+    ② 模块栏动画用 max-height 展开，压缩了 offsetWidth，
+       .tab-ind 按错误宽度绘制；且布局持续变化会加剧①。
+    ③ 另外 v47 把测指示器/加动画放在 pager.open() 之前，按钮尚未渲染。
+  修复：
+    1) 新增 measureHero + sameRect，连续两帧坐标一致（<0.5px）才建层飞行，
+       最多 8 帧兜底 → 图片一次到位。
+    2) 模块栏动画改为只动 transform+opacity（240ms），布局首帧即最终态。
+    3) 动画块移到 pager.open() 之后，保证按钮已渲染再测量。
+  验证：sameRect/tries>=8/startLayers 均在位 ✓、
+        图片 left 仍只赋值 2 次 ✓、rtDrop 无 max-height ✓、
+        顺序 pager.open → layoutTabIndicator → rt-in ✓。
+
+【2026-11-25 v47 —— 进度显示 / 进出差异化缓动 / 圆角贴合】
+  用户四项要求：① 动画期间显示百分比进度；② 进入先慢后快、退出先快后慢；
+                ③ 返回时底色四角要慢慢贴合卡片圆度；④ 以后说"卡片动画"时三类同步改。
+  实现：
+  1) ctStartProgress(dur,label) + .ct-prog（右下角胶囊，z-index:960，
+     pointer-events:none，tabular-nums）。正反方向都接入，收尾显示 100% 后淡出。
+  2) 缓动分开：进入 cubic-bezier(.55,0,.85,.36) ease-in；
+              退出 cubic-bezier(.22,.61,.36,1) ease-out。
+  3) 圆角与尺寸同一条 transition：进入 12px→0px，退出 0px→12px。
+     起点值已核实：正向起点 12px、倒放起点 0px。
+  4) 三类同步的约定写入 6.11 节开头。
+  验证：进度四项 ✓、缓动方向 ✓（正向 y1=0 / 倒放 y1=.61）、
+        圆角双向 ✓ 且均在 transition 内 ✓、起点值正确 ✓。
+
+【2026-11-25 v46 —— 补世界观返回动画】
+  用户反馈：世界观卡片返回没有动画，但人物和故事有。
+  原因：三个界面共用 #readerBack，但 onclick 在两处独立绑定：
+        行13355 openPreview → 人物/故事；行14573 renderReader → 世界观。
+        v42~v45 只改了 openPreview 那处。
+  另：openReader 不设 __pvKind/__pvId，世界观身份需用 activeWorldId() 取，
+      再拼 .disc-card[data-open-world="..."] 确认卡片存在。
+  修复：在 renderReader 的返回处理中补上同样的倒放逻辑
+        （先渲染主页→查卡片→cardTransitionBack('world', wid, ...)），
+        卡片不存在时降级为原 __showHomeThenClose。
+  验证：两处绑定均确认有 cardTransitionBack ✓；世界观处
+        activeWorldId / hasCard / showHome / 降级 四项齐备 ✓；语法通过 ✓。
+  新增 6.10 节，含"共用 DOM 多视图"的自检清单。
+
+【2026-11-25 v45 —— 顶栏替身层（真正解决顶栏消失）】
+  用户反馈：动画播放过程中顶栏依旧被隐藏。
+  排查：v44 已删除全部 opacity 操作但仍消失，说明不是透明度问题。
+        最终定位 openPreview() 开头的 hideHome() —— 它把 .home-view 设成
+        display:none，而 .home-top 在其内部，父容器不渲染则顶栏也不渲染，
+        此时调 opacity 毫无意义。
+  修复：新增顶栏替身层 .ct-topbar（z-index:903）：
+        动画开始时克隆 .home-top 的 innerHTML 与实测高度挂到 body，
+        复刻其 flex 布局；正反两个方向都建；finish() 时移除。
+        层级 903 = 高于 home-view(900)、低于 reader-view(905)、不干扰搜索(950)。
+  验证：z-index 903 满足三条约束 ✓；正/倒放均创建+拷贝+移除 ✓；
+        openPreview 内确认有 hideHome() ✓；语法通过 ✓。
+  已更新 6.9 节。
+
+【2026-11-25 v44 —— 顶栏排除在动画隐藏范围之外】
+  用户要求：底色铺满时不要把主页完全隐藏，顶栏要在隐藏范围之外保持可见。
+  发现：层级本来已正确（底色6 < 底栏7 < 顶栏8），顶栏根本压不住；
+        但 v42/v43 代码里主动把 .home-top 淡出到 opacity:0，等于人为隐藏了顶栏。
+  修复：移除正向与倒放中所有 htopEl（.home-top）的 opacity 操作，并清掉无用变量。
+        主页顶栏全程不动；界面切换时靠层级自然盖住/露出。
+        预览顶栏 .reader-top 的淡入淡出保留（它属于该被替换的部分）。
+  验证：层级 6 < 7 < 8 ✓；正向/倒放均无 home-top 透明度语句 ✓；htopEl 零残留 ✓；
+        预览顶栏处理仍在 ✓；语法通过 ✓。
+  新增 6.9 节。口诀：能用层级解决的，不要用 opacity 画蛇添足。
+
+【2026-11-25 v43 —— 修复倒放动画不显示】
+  用户反馈：返回时还是看不见动画。
+  两个独立原因：
+  1) 布局未就绪：返回前刚 showHome() 重挂主页，卡片 getBoundingClientRect 全为 0，
+     触发 if(cr.width<1){finish();return;} 静默退出。
+     修复：新增外层包装 cardTransitionBack()，双 rAF（+120ms 兜底）后再执行
+           cardTransitionBackRun()。不能递归自调用 —— 会导致状态丢失、done 执行两次。
+  2) 遮挡顺序反了：.home-view(900) 在 .reader-view(905) 之下，主页本被预览遮住。
+     若先隐藏 rv 再铺转场层，底层主页会闪一下。
+     修复：先 fillEl 铺满全屏 + 强制 reflow，再隐藏 rv。口诀"先盖住，再撤走"。
+  另：移除了之前加的"卡片必须在视口内"守卫（边缘情况会误伤）。
+  验证：外层包装(called 保底/双rAF/120ms兜底) ✓；内层单段 left=2 ✓；
+        fill 先于 rv 隐藏 ✓；语法通过 ✓。
+  新增 6.8 节。
+
+【2026-11-25 v42 —— 退出时倒放进入动画】
+  用户要求：退出的时候倒放这个动画。
+  新增 cardTransitionBack(kind, id, done)，与 cardTransition 严格对称：
+    底色 100vw×100vh → 卡片尺寸；图片 预览hero位 → 卡片封面位；
+    预览顶栏淡出 + 主页顶栏淡入。
+  接入：openPreview 的 readerBack.onclick，仅在"来源是首页且有对应卡片"时启用。
+  退出时顺序：先渲染好主页并定位原 tab（被转场层遮住）→ 预览界面藏起 →
+    单段动画 → 播完才真正切主页并移除预览层 → 淡出转场层。
+  降级（重要）：
+    · 目标卡片不在 DOM（已切板块）→ 直接返回，不播；
+    · 卡片滚出视口 → 也不播（飞向屏外很难看）；
+    · __pvNav 多级栈内有内容 → 走原逐级返回，避免连续动画。
+  验证对称性：正向/倒放 TOTAL 均 380ms、left 均赋值 2 次、transition 均 1 次、
+             均强制 reflow；方向逐项相反（底色/图片/顶栏三项全部 ✓）。
+  新增 6.7 节。
+
+【2026-11-25 v41 —— 转场重做为单段连续动画】
+  用户反馈：看着像两段动画拼在一起。
+  诊断：确实是两段 —— v40 为了拿到图片终点坐标，把动画拆成
+        "先上浮 → 打开界面 → 再飞向目标"，两次启动之间必然顿挫。
+  修复（思路转变）：不再"为了取坐标而推迟打开界面"，而是
+        点击瞬间就静默打开界面（opacity:0 + visibility:hidden），
+        同步测量 hero 坐标，然后让图片一条 transition 直达终点。
+  关键步骤：写目标值之前必须 void offsetWidth 强制 reflow，
+           否则浏览器会把两批样式合并，退化成分段。
+  时序：隐藏 → done()打开 → 测坐标 → 同帧启动三动画 → 380ms → 界面淡入接管。
+  自检：coverEl2.style.left 只允许赋值 2 次（起点+终点），第 3 次即是分段的信号。
+  验证：left/top 各 2 次 ✓、transition 只设 1 次 ✓、scale(1.06) 已移除（仅存于注释）✓、
+        隐藏(127)→打开(195)→测坐标(351) 顺序正确 ✓。
+
+【2026-11-25 v40 —— 修"动画只播一半就跳界面"】
+  用户反馈三点：
+    ① 动画只进行一半就跳转到界面；
+    ② 卡片底色要完全覆盖屏幕可见区域（且保持既有层级）；
+    ③ 预览图片要位移到位；
+    ④ 顶栏要真正实现"主页顶栏 → 预览顶栏"的淡入淡出替换。
+  修复：
+  1) 【闪现根因】v39 是先 done() 打开界面、再在双 rAF 里隐藏 readerView，
+     中间那几帧界面是可见的。改为：先 opacity=0 + visibility=hidden，
+     再 done() 打开；打开后双 rAF 再压一次透明度，恢复 visibility 以便取坐标。
+  2) 底色覆盖：确认用 100vw×100vh，层级仍是 内容 < 6(底色) < 7(底栏) < 8(顶栏)，
+     底栏与顶栏都不受覆盖。
+  3) 图片到位：rest 由固定 TOTAL*0.45 改为 TOTAL-elapsed，
+     使图片结束时刻与底色结束时刻完全相同（都是 260ms）。
+  4) 顶栏替换：改为操作两个不同元素 —— .home-top 淡出 + .reader-top 淡入，
+     时间交叉重叠；早期误把 .reader-top 自己淡出又淡入，等于原地闪烁。
+  验证：隐藏(332) → visibility(364) → done(448) 顺序正确；
+        图片/底色结束时刻均为 260ms；
+        底栏7>底色6、顶栏8>底色6，层级正确。
+
+【2026-11-25 v39 —— 转场提速 + 界面改为动画后出现】
+  用户要求：① 动画速率加快；② 动画播放完毕之后再显示界面。
+  改动：
+  1) TOTAL 520 → 340 → 260ms；收尾淡入/淡出 200ms → 140ms。
+     总时长 760ms（v38）→ 414ms，约快 1.8 倍。
+  2) 界面延后出现：打开预览界面后立即 #readerView opacity=0，
+     等图片飞完再淡入（140ms），同时转场层淡出，完成交接。
+     关键：不能靠"推迟打开界面"实现 —— 图片要飞向预览里的目标位置，
+           必须先打开界面才能拿到坐标。所以是"先打开但透明，动画完再淡入"。
+  验证：三动画同 rAF 启动 ✓、界面先隐藏后淡入且顺序正确 ✓、TOTAL=260ms ✓。
+  已写入 6.6 节。
+
+【2026-11-25 v38 —— 底色层移入 home-view + 三动画并行】
+  用户指出两点：
+    ① 卡片底色层要低于顶栏，意味着【底栏也不该被底色覆盖】；
+    ② 底色覆盖、图片动画、顶栏渐变替换要【并行执行】。
+  问题与修复：
+  1) 层级：原先把 .ct-fill 放 body 层用 902。但主页顶栏(8)和底栏都在
+     .home-view(900) 内部比较，body 层的数值既压不住顶栏、也护不住底栏。
+     改为把 #ctFill 移进 .home-view 内部，并给 .home-nav 补 z-index:7：
+       内容 < 6(底色) < 7(底栏) < 8(顶栏)
+  2) 并行：原先是四段串行（变色→铺满→飞图→顶栏，共 760ms）。
+     改为统一 TOTAL=520ms，三条动画在同一帧启动、同一条 easing：
+       底色扩张 / 图片 scale(1.06)+位移 / 顶栏 opacity 渐变
+     只有"打开预览界面"一步串行，放在 TOTAL*0.5（底色铺满时）。
+  验证：层级 6<7<8 ✓、#ctFill 确认在 #homeView 内 ✓、
+        三者均在同一个 rAF 内启动 ✓、统一 TOTAL ✓、node --check ✓。
+  已更新 6.6 节的层级表与并行说明。
+
+【2026-11-25 v37 —— 修复卡片点击无动画（两处漏改）】
+  用户反馈：从主页卡片点进去没有动画。
+  排查过程与结论：
+  1) 先确认 navViaCard 绑定存在（15806 行，三类卡片均已绑）；
+  2) 发现 navViaCard 里仍保留 v35 的旧代码：开头直接 openPreview，再播动画。
+     v36 只改了 cardTransition 内部 done() 的位置，漏改了 navViaCard ——
+     界面照旧提前打开，不透明底盖住一切，所以依然"没有动画"。
+     修复：删掉提前调用，只保留幂等的 go()，由 cardTransition 在铺满后回调。
+  3) 顺带发现一个隐形杀手：cardTransition 头部 if(cr.width<1){finish();return;}
+     会在卡片不在视口/布局未完成时【静默跳过动画】，没有任何提示。
+     修复：先用 offsetWidth/offsetHeight 兜底，实在拿不到才放弃。
+  验证（注入几何后模拟）：
+    80ms 填充层 176px（卡片大小）→ 300ms 100vw（铺满）→ 566ms done() 打开界面
+    → 900ms 淡出 → 1100ms 清理完毕。时序正确，且确认 done 在铺满之后才触发。
+  已写入 6.6 节，含"改时序必须改两个地方"与"静默 return 要警惕"两条经验。
+
+【2026-11-25 v36 —— 修复转场不可见 + 模块顶栏弹出动画】
+  用户反馈：看不见动画；并指出作品详情里还有一个模块顶栏（顶栏下方），
+            希望它有一个从顶栏下方往下弹出的动画。
+  问题一：动画完全不可见。两个原因叠加 ——
+    ① .ct-fill 层级 880 < 主页 .home-view 900 → 被主页整个盖住；
+    ② navViaCard 先调 openPreview 再播动画，而 .reader-view 带不透明底(905)，
+       一打开就遮住一切。
+  修复：
+    ① .ct-fill 880 → 902（区间 900<902<905 是唯一解）；
+    ② 时序改为"先动画后开界面"：铺满全屏后才 done() 打开预览，
+       再用双 rAF 等布局后取 hero 坐标飞图。
+  问题二：模块顶栏弹出动画。
+    模块顶栏 = .reader-tabs（位于 .reader-top 下方那排模块标签）。
+    新增 .reader-tabs.rt-in + @keyframes rtDrop：
+      从 max-height:0 / opacity:0 / translateY(-8px) 展开到 max-height:120px，
+      260ms cubic-bezier(.22,.95,.3,1)。用 max-height 而非纯位移，
+      是为了让下方内容被自然推开、不出现两层重叠。
+    JS 在 openPreview 的 v.classList.add('show') 之后挂 rt-in，
+    先 remove 再强制 reflow 再加，保证连续打开不同作品时动画能重播，320ms 后移除。
+  验证：层级 900<902<905<906 全部满足；
+        时序 铺满→开界面→飞图 顺序正确；
+        rt-in / @keyframes rtDrop / JS 挂载三者齐备；node --check 通过。
+
+【2026-11-25 v35 —— 卡片进入详情的分层转场】
+  用户要求：点击作品卡片时，卡片非图片部分先渐变纯色 → 纯色铺满全屏（在顶栏之下）
+            → 原顶栏渐变为预览顶栏 → 图片移动到预览界面的位置；图片与顶栏优先级一致。
+  新增 cardTransition()，并把发现页三类卡片（世界/人物/故事）的点击改走 navViaCard()。
+  层级：.ct-fill 880 < .reader-view 905（含顶栏）< .ct-cover 906。
+        图片最初写 999 会盖住顶栏，已修正为 906。
+  时间线：140ms 变色 → 200ms 铺满 → 280ms 飞图 → 160ms 顶栏淡入 → 150ms 收尾淡出，
+        总计约 760ms（初版 1140ms 偏长，已压缩）。
+  验证：两层 CSS 存在、z-index 关系正确（880<905<906）、
+        五个动画阶段在代码中均可检出、node --check 通过。
+  沉淀为新增的 6.6 节。
+
+【2026-11-24 v34 —— 全部统一 16:9（定稿）】
+  用户决定：不分开设了，卡片和预览都用 16:9。
+  改动：.pv-hero 三处（.pv-hero / .pv-ph / .pv-ph-char）4/3 → 16/9；
+        .disc-cover 本来就是 16:9，未动。
+  实测高度（393 屏）：预览封面从 273.8px 回落到 205.3px；卡片保持 99.3px。
+  验证：四种元素计算样式全部 16/9，无 4/3 残留。
+  备注：比例前后改了 5 轮（16:9 → 4:3 → 16:9 → 分设 → 统一），
+        最终定为全部 16:9。以后如需调整，直接看 6.5 节的演进记录再动手。
+  当前 md5 f49d847445f68a3191ca5eb3b397cd80
+
+【2026-11-24 v33 —— 卡片 16:9 / 预览 4:3 分开设置（最终定稿）】
+  用户要求：卡片要 16:9，预览界面要 4:3。
+  改动：只改 .pv-hero 三处（.pv-hero / .pv-ph / .pv-ph-char）16/9 → 4/3；
+        .disc-cover 保持 16/9 不动。
+  实测高度（393 屏）：
+    卡片封面 176.5px 宽 → 99.3px 高（16:9）
+    预览封面 365px 宽  → 273.8px 高（4:3）
+  设计理由：卡片在双列网格里，16:9 更紧凑、一屏能看更多；
+           详情页大图用 4:3 更饱满。两者比例不同是刻意为之。
+  验证：卡片 16:9，预览三态全部 4:3，均符合预期。
+  当前 md5 01aca8afc14c340f4865d8bbcdf9b990
+
+【2026-11-24 v32 —— 封面比例切回 16:9（用户观感决定）】
+  用户反馈：切回 16:9 比较和谐。
+  背景：v29 定 16:9 → v31 按要求试 4:3 → 用户实机看过后认为 16:9 更协调。
+  改动：4 处 aspect-ratio:4/3 → 16/9（.disc-cover；.pv-hero 及其 .pv-ph / .pv-ph-char）。
+  实测高度（393 屏）：卡片封面回落到 99.3px（4:3 时 132.4px）；
+        预览封面回落到 205.3px（4:3 时 273.8px）。
+  结论：16:9 更适合手机竖屏浏览，4:3 会让卡片偏高、预览图占屏过多。
+  以后若再讨论此比例，默认从 16:9 出发。
+  当前 md5 见文件末尾
+
+【2026-11-24 v31 —— 卡片与预览封面统一改为 4:3】
+  用户要求：卡片和预览界面都改成 4:3。
+  改动：4 处 aspect-ratio:16/9 → 4/3（.disc-cover 卡片封面；
+        .pv-hero 图片型 / .pv-ph 占位 / .pv-ph-char 人物占位），注释同步更新。
+  实测高度（393 屏）：
+    卡片封面 176.5px 宽 → 132.4px 高（16:9 时 99.3px，增加 33px）
+    预览封面 365px 宽   → 273.8px 高（16:9 时 205.3px，增加 68px）
+  验证：四种元素计算样式全部为 4/3，无 16/9 残留。
+  当前 md5 见文件末尾
+
+【2026-11-24 v30 —— 预览界面封面统一 16:9】
+  用户要求：作品预览界面的图片也是 16:9。
+  原状：.view-content .pv-hero 有封面时内联 height:200px，
+        无封面占位块 height:140px，比例分别是约 1.82 / 2.61（393 屏），
+        不仅和卡片封面不一致，有/无封面之间高度还会跳。
+  改动：
+  1) .pv-hero 改用 aspect-ratio:16/9 + height:auto + overflow:hidden，
+     并清掉三处模板里的内联 height:200px。
+  2) 占位块 .pv-ph / .pv-ph-char 同步 16:9，保证有无封面时高度一致。
+  实测：360→186.8px / 393→205.3px / 414→217.1px / 430→226.1px，比例恒 1.78。
+  验证：图片型、占位型、人物占位型三种状态计算样式全部 16:9。
+  补充进 6.5 节。
+  当前 md5 8ca6d69142619db87ae0d643012bf996
+
+【2026-11-24 v29 —— 主页作品卡片封面改为 16:9】
+  用户问卡片图片预览比例，确认后要求改为 16:9。
+  原状：.disc-cover 固定 height:92px，比例随屏宽在 1.74~2.12 之间浮动。
+  改动：aspect-ratio:16/9; height:auto; overflow:hidden。
+  各屏宽实测高度：360→90.0px，393→99.3px，414→105.2px，430→109.7px，
+  比例恒为 1.78:1。
+  附注：封面用 background-size:cover 实现，改比例只重裁切不变形；
+        coverFly 用 getBoundingClientRect 动态取值，无需同步修改。
+  沉淀为新增的 6.5 节。
+  当前 md5 见文件末尾
+
+【2026-11-24 v28 —— 阅读界面顶栏高度与主界面统一】
+  用户要求：进入世界观/人物/故事界面的顶栏，改成和主界面一样高度。
+  现状：这三个界面共用 .reader-view > .reader-top，
+        原来靠 padding:12px 14px 撑高，没有固定高度，与主界面 52px 不一致。
+  改动：.reader-top 改为 height/min-height:var(--tb-h,52px)，padding:0 14px，
+        上下内距归零、内容 flex 垂直居中（与 .search-head 同一套做法）。
+  验证：--tb-h=52px；.reader-top 计算高度 52px、.search-head 52px、
+        homeTopHeight(feed/notify/discover)=52px，四处一致；
+        内部最高元素 36px（返回键），52px 栏内不被挤压。
+  说明：.reader-tabs 是顶栏下方的模块标签栏，与主界面 .ht-tabs 对应，不属顶栏，未改。
+  当前 md5 见文件末尾
+
+【2026-11-24 v27 —— 修复加号菜单图标缺失与乱码】
+  用户反馈：加号菜单里没有 SVG 图标，且有一堆乱码。
+  根因：showCtx() 用 btn.textContent = it.label 渲染，
+        而 label 是 setIco(...)+' 文字' 拼出的 HTML（含 <svg>）。
+        textContent 把 HTML 当纯文本，于是图标消失、尖括号原样显示成乱码。
+        该问题影响所有走 showCtx 的菜单，不只加号菜单。
+  修复：
+  1) btn.textContent → btn.innerHTML。
+  2) 顺手清理 8 处多余的 </svg></svg>（浏览器容错但属脏代码）。
+  验证：模拟加号菜单 5 个条目，全部 svg=✓、文字干净无乱码：
+        撰写动态 / 创建世界观 / 创建人物 / 创建故事 / 继续编辑当前世界观。
+  沉淀为 8.9 / 8.10 两条坑位。
+  当前 md5 见文件末尾
+
+【2026-11-24 v26 —— 预热失效修复：多时机触发 + 尺寸一致性】
+  用户反馈：首次动画还是卡，需要预热。
+  排查发现 v23 的预热几乎不可能生效：
+    requestIdleCallback 的 timeout 是 2500ms，用户若在 2.5s 内点击就完全没用；
+    且浏览器不一定进入空闲态，回调可能永不执行。
+  修复：
+  1) 新增 smSchedulePreheat()：四个时机各触发一次（首屏后双rAF / load后120ms /
+     idle兜底800ms / 绝对兜底600ms），__smPreheated 标记保证只做一次。
+  2) 修掉复位时的尺寸 bug：原来 smPlaceDisc(0,0,0) 用左上角当圆心，
+     半径按左上到右下算成 1883px，把预热好的 1799px 尺寸改掉，
+     点击时又要重建层 —— 等于白预热。改为传搜索键圆心。
+  验证：预热中 可见性=visible 透明度=0 直径=1799px；
+        复位后 直径仍为 1799px（未被改写）、已预热=true；
+        展开后直径仍 1799px，确认没有重建尺寸。
+  快照：edit-world-warm-*.html
+  当前 md5 见文件末尾
+
+【2026-11-24 v25 —— 进入搜索界面不自动弹键盘】
+  用户要求：不要进搜索界面就弹出键盘。
+  改动：删除 openSearch() 中延后执行的 inp.focus()（原本在 SM_DUR*0.62 时聚焦），
+        改为保留注释说明，便于将来需要时恢复（须延后到 SM_DUR 之后）。
+  附带确认：
+    - 输入框无 autofocus 属性；
+    - openSearch 内已无未注释的 focus 调用；
+    - 其余 focus 调用（模块名弹窗等）与搜索无关，未动。
+  好处：键盘不再在转场途中弹出，避免 visualViewport 变化导致圆的尺寸被重算、动画变形。
+  当前 md5 见文件末尾
+
+【2026-11-24 v24 —— 换实现：固定尺寸 + 纯 transform + 只渲染屏内】
+  用户要求换一种实现方式，并指出"只要动画，屏幕外部分无需实时渲染"。
+  这直接点出了性能正解：不必让每帧更省，而要不渲染看不见的部分。
+  改动：
+  1) .search-mask 加 overflow:hidden —— 栅格化范围从 1799² 裁到视口,
+     纹理开销约减少 9.5 倍。这是本轮最大的性能改善。
+  2) 圆盘尺寸全动画固定（一次算好），改用 transform:translate+scale 表达，
+     彻底消除每帧改 width/height/left/top 造成的 reflow。
+  3) 正文反向缩放加 SM_K_MAX=2.5 上限，实测起步放大从 6.87x 降到 2.5x。
+  实测：圆盘scale 0.145→0.995 平滑推进，正文scale 与圆盘互为倒数，
+        尺寸全程固定 1799px（零重排），终态文字 1:1。
+  快照：edit-world-lightweight-*.html
+  当前 md5 11411813e42e93bcfebb6cc852b53662
+
+【2026-11-24 v23 —— 消除首次点击卡顿】
+  用户反馈：加载完网页第一次点按钮卡，第二次不卡。
+  诊断：典型"首次合成"问题 —— 第一次栅格化 1799px 圆盘 + 首帧被 JS 抢占。
+  修复：
+  1) .search-mask 从 display:none/block 改为常驻 + visibility:hidden/visible，
+     图层在页面加载时就建好，首次点击只剩改尺寸。
+  2) 新增 smPreheat()：首屏后用 requestIdleCallback 把圆盘按满屏尺寸
+     以 opacity:0 预热一帧（不能用 visibility:hidden，会跳过栅格化），
+     然后幂等复位（rAF + setTimeout 双兜底）。
+  3) renderSearchHist() 从同步改为延迟 40ms，避免抢占动画首帧。
+  验证：预热后立即 可见性=visible 透明度=0 直径=1791px；
+        200ms 后 恢复 CSS 视觉、直径 0px；
+        随后展开/收起完全正常，无残留。
+  当前 md5 见文件末尾
+
+【2026-11-24 v22 —— 再次提速：380→260ms】
+  用户要求动画速率再快一些。
+  改动：
+  1) SM_DUR 380 → 260ms。
+  2) smEaseSoft 尾部缓出系数 0.15 → 0.10（起步更早到位）。
+  3) 淡入指数：展开 0.42→0.38，收起 0.40→0.36。
+  实测：展开 40ms 直径 255px/顶栏 0.48，240ms 直径 1735px/顶栏 0.99，约 240ms 完成；
+        收起 240ms 内直径与正文 opacity 同步归零，无残留。
+  快照：edit-world-faster-*.html
+
+【2026-11-24 v21 —— 驱动改为 rAF 优先（"慢"的真正原因）】
+  用户连续反馈"还是慢"。
+  根因：v13 起动画一直用 setTimeout(step,16) 驱动，与刷新不同步、帧间隔抖动，
+        主观就是慢。此前弃用 rAF 的依据是"AI 浏览器工位后台 rAF 不触发" ——
+        但用户是前台交互，不能把后台环境的现象当结论。
+  修复：
+  1) smRunAnim 改为 rAF 优先，setTimeout(16) 作为看门狗回退
+     （60ms 内 rAF 未回调则永久切 timer 模式，两者共用同一时间基准）。
+  2) smStopAnim 同时清理 rAF id 与两个定时器，避免叠加运行。
+  3) 新增 window.perfProbe()：真机控制台可直接跑的性探针，
+     输出驱动方式/总帧数/平均帧间隔/最大帧间隔/评价。
+  实测：rAF 模式 24 帧、最大间隔 19ms、无异常；
+        直径 266→1791px 平滑推进。
+  当前 md5 79fcde457f0892e2cd0078978a3fffd8
+
+【2026-11-24 v20 —— 遮罩与搜索界面合并为单层】
+  用户指出：遮罩只是控制搜索界面的可见性，而不是让搜索界面重绘。
+  这说中了前几版的结构问题：圆盘画色块、独立裁剪窗口裁正文，两层大图每帧合成。
+  重构：
+  1) DOM 合并为 disc > pad > body：
+     圆盘 border-radius:50% + overflow:hidden 直接裁正文，
+     圆盘自己就是搜索界面的容器与可见性来源。
+  2) 圆盘改用真实尺寸驱动（width/height/left/top），放弃 transform:scale；
+     正文用 translate(-left,-top) 还原到视口坐标，文字保持 1:1 原尺寸，
+     彻底避免 v19 的 1/s 缩放纹理爆炸。
+  3) 删除独立的 .search-clip / .search-clip-inner / .search-bg 及其 JS 引用。
+  验证：DOM 断言 body 是 disc 后代、且旧层不存在；
+        展开直径 245→1791px、正文偏移恒为 (-left,-top)；
+        收起直径 1589→0、正文 opacity 同步归零、圆外露字风险 0。
+  性能：每帧只写 2 个元素（disc 尺寸 + pad transform），单层合成。
+  快照：edit-world-onelayer-*.html
+  当前 md5 d3021ddf48fc928c3aac39764358bfc3
+
+【2026-11-24 v19 —— 提速 + 排查"还是卡 / 速度没变"】
+  用户反馈：还是卡；速度好像没变。
+  排查：
+  1) 先核对用户打开的是不是最新文件 —— Download/dsh/edit-world.html 仍是旧版
+     （md5 8ba5270e），最新在 Word Edit/ 子目录（db319473→eae0225c）。
+     用户确认打开的是 Word Edit 下那一份，故排除"看错文件"。
+  2) 发现 v18 的帧函数被 try{fn()}catch(e){} 静默吞异常 —— 若真机抛错，
+     表现就是"完全没动画"且控制台无提示。已改为记录到 window.__smDiag 并打印。
+  3) 找到"卡"的真因：v18 把正文放进圆盘内部用 scale(1/s) 反向抵消，
+     s≈0.01 时内层要放大 100 倍，GPU 生成超大纹理 → 卡死。
+     改为真实尺寸裁剪窗口 + 纯平移内层。
+  修复：
+  1) SM_DUR 520→380ms。
+  2) 裁剪窗口回到尺寸驱动（width/height/left/top），内层只平移不缩放。
+     实测展开窗口 224→658→877→1121→1345→1561→1754→1791px；
+     内层平移 (548,869) 严格等于 (-left,-top)。
+  3) 归零判断改用 s<=0.0001，修掉"收起后残留 61px 小圆斑"；
+     收尾 smPlaceDisc 传真实圆心而非 (0,0)。
+  验证：两轮开合循环后 窗口=0px、圆=0、顶栏=0、正文=0、遮罩与背景均隐藏；
+        展开 48ms 圆0.125/顶栏0.42，336ms 圆0.98/顶栏0.99。
+  快照：edit-world-diag-20261124-*.html
+  当前 md5 eae0225c620b39d2ef05a714ceeb903e
+
+【2026-11-24 v18 —— 淡入再提速 + 消除卡顿】
+  用户要求：速度再快一点，且动画看着还有点小卡。
+  卡顿根因（三处叠加）：
+  1) 裁剪窗口每帧写 width/height/left/top → 每帧 reflow，是卡顿主因；
+  2) 每帧调用 getElementById、读 window.innerWidth → 强制同步布局；
+  3) 相同值重复赋样式，仍会触发样式失效检查。
+  修复：
+  1) 裁剪窗口改为 transform 方案：固定 2R 尺寸 + translate + scale(s)，
+     内层 translate(-tx/s,-ty/s) scale(1/s) 反向抵消，文字保持原尺寸并与视口对齐。
+     逐帧路径上只写 3 个 transform，零 reflow。
+  2) 元素引用缓存进 __smCache，视口尺寸仅 smMeasure() 读一次；
+     写入前比对上次字符串，相同跳过。
+  3) 淡入提速：展开 k^0.6→k^0.42，收起 1-k^0.55→1-k^0.40。
+     实测领先量 0.15~0.19 → 0.26~0.31。
+  验证：几何 —— 窗口 scale 与圆 scale 严格相等；
+        数学 —— s=0.2/0.5/0.8/1 时内容视口映射恒为 (0,196.5,393)，无偏移无缩放；
+        速度 —— t=55ms 圆0.079/顶栏0.34，领先 0.26。
+  快照：edit-world-perf-20261124-193638-c5ec2b.html
+
+【2026-11-24 v17 —— 淡入加速 + 正文限制在圆内】
+  用户要求：
+  1) 淡入淡出速度再快一点；
+  2) 点叉收起时，遮罩没盖住的部分文字也要强行隐藏，文字只能显示在圆内。
+  实现：
+  1) 淡入/淡出改为非线性提前完成：展开 opacity=k^0.6，收起 opacity=1-k^0.55，
+     而遮罩仍用线性 k。实测每帧淡入领先圆 0.15~0.19，界面先亮、圆随后铺满。
+  2) 新增真实圆形裁剪窗口 #searchClip > #searchClipInner > #searchBody：
+     border-radius:50% + overflow:hidden 做纯盒子裁剪（不用 clip-path，已确认失效）。
+     逐帧同步：直径=2Rs，left=cx-r，top=cy-r，
+     内层 translate3d(r-cx, r-cy, 0) 抵消位移、保持内容与视口对齐。
+     必须用真实尺寸而非 transform:scale，否则文字会被一起放大。
+  3) 文字淡出快于圆收缩，确保圆内先无字，避免文字被圆边缘切一半。
+  验证：展开 圆/淡入 = 0.08/0.23 → … → 1/1；裁剪窗口 150→1791px 全程跟随；
+        收起全程"圆外露字风险帧数 = 0"，终态窗口 0px、文字 opacity 0。
+  快照：edit-world-clip-20261124-193330-64b7a6.html
+
+【2026-11-24 v16 —— 淡入淡出与遮罩并行、同时收尾】
+  用户要求：淡入淡出要和遮罩动画并行进行，淡入结束即遮罩动画结束；
+           反馈现状是"淡入淡出明显晚于遮罩播放完毕"。
+  病根（量化后才看清）：v15 圆用强 ease-out（1-(1-p)^2.4），p=0.6 就到 0.889，
+  312ms 视觉上已铺满；而正文淡入区间是 p∈[0.58,0.92]，478ms 才结束 → 错位 166ms。
+  修复：
+  1) 新增 smEaseSoft(p)=p*(2-p)*0.15+p*0.85，近似匀速仅尾部缓出，
+     避免"前 60% 时间冲到底、后 40% 时间没变化"。
+  2) 展开：圆 scale、顶栏 opacity、正文 opacity 全部等于同一个 k，共用进度；
+     去掉 v15 的分段区间（0.45→0.78 / 0.58→0.92）。
+  3) 收起：圆 scale 与淡出都用 1-k，同时开始同时归零；
+     去掉了"前 40% 先淡出、之后只剩圆在收"的分段。
+  4) 正文 opacity 不再乘 0.98，否则 p=1 只到 0.98 又需要收尾补，主观上又是一次延迟。
+  验证：每 55ms 采样，展开 圆/顶栏/正文 = 0.10→0.24→0.36→0.48→0.60→0.71→0.80→0.91→1，
+        三者最大偏差 0.00；收起 = 0.88→0.80→0.67→0.54→0.42→0.32→0.24→0.13→0.03→0。
+  快照：edit-world-parallel-20261124-193135-c4c7d5.html
+
+【2026-11-24 v15 —— 修正覆盖不全 + 遮罩层级 + 圆心（第三次返工）】
+  用户反馈与要求：
+  1) 圆形显然没有覆盖整个屏幕，要求"确保覆盖到整个界面之后再停止动画"；
+  2) 遮罩要在搜索顶栏下面、同时在主页顶栏下面；
+  3) 点搜索时圆心是搜索键，点叉时圆心是叉号。
+  修复：
+  1) 【覆盖不全的根因】圆盘直径错算成"屏幕对角线"。圆心在右上角搜索键上，
+     到左下角需 895px，而对角线只给 937px 直径（半径 468），实际只盖一半。
+     改为 R = 四角最远距离，D = 2R + 8；实测直径 1799 才够。
+     并给展开收尾加 scale=1 强制补足，防止节流导致提前收尾。
+  2) 【层级】遮罩与正文从 body 移入 .home-view 内部：
+     若留 body 层，低于 900 会被主页不透明整层盖住（不可见），
+     高于 900 又会盖住主页顶栏（违反要求）。移入后 z-index 5/6 < 顶栏 8，正确。
+  3) 【圆心】收起时把换心动作提到动画开始前（此时 scale 仍为 1，换心不可见），
+     避免以前放在逐帧回调里、第一帧圆已不满屏导致圆心跳变被看到。
+  验证：jsdom 断言 DOM 归属、层叠 5/6 < 8、搜索顶栏 950 > 主页 900；
+        scale 展开 0.22→1 且 R=900≥895；收起起始圆心 x=365.5（叉号）。
+  快照：edit-world-cover-fix-20261124-194*.html
+        当前 md5（见文件末尾校验）
+
+【2026-11-24 v14 —— 搜索界面拆三层 + 圆盘缩放（二次修复"仍只有淡入淡出"）】
+  用户反馈：v13 后仍然只能看见淡入淡出，没有圆形扩散；并明确给出了层级要求。
+  用户指定的层级（已照做）：
+    主页非顶栏区域(最低) < 搜索键圆形遮罩 < 搜索顶栏(最高)；
+    遮罩盖住的区域变成搜索界面样式，顶栏直接淡入淡出替换主页顶部栏。
+  重构内容：
+  1) DOM 拆成三个 body 直接子节点： .search-mask(圆盘) / .search-bg(正文) /
+     .search-head(顶栏 z-index:950)。顶栏不再是遮罩下的子元素。
+  2) 圆形实现从 clip-path 改为「真实圆盘 + transform:scale」。
+     这是第三次尝试，前两次（CSS transition 版、JS 逐帧写 clip-path 版）均失败，
+     判定为 WebView 对合成层 clip-path 绘制失效。
+  3) 圆盘尺寸 = 屏幕对角线+8px，left/top 定圆心 + 负 margin 居中，
+     transform-origin:center center，逐帧只写 transform（尺寸缓存，避免重排）。
+  4) 顶栏淡入区间 p∈[0.45,0.78]，正文 p∈[0.58,0.92]，实现"先长圆后出顶栏"。
+  5) 修掉 .search-mask 上的 overflow:hidden（会把大圆盘裁成方块）。
+  验证：jsdom 采样 scale 与顶栏 opacity 均有完整中间值；
+        层级 900 < 910/911 < 950 且顶栏与遮罩为兄弟节点，均已断言通过。
+  快照：edit-world-search-split-20261124-192142-a5b101.html
+        当前 md5 fd62a8a1688f8a44f9c13869d6f67965
+
+【2026-11-24 v13 —— 修"看不出圆形放大缩小"（v12 交付失败复盘）】
+  现象：用户反馈点搜索键/叉号时，完全没有圆形扩散收缩，只是内容一次性进出。
+  排查过程（记录方法，避免重犯）：
+  1) 先用 AI 浏览器（L2 原生 WebView）做真机验证，发现该工位 rAF 全程不触发、
+     setInterval 被拉长到 1000ms 级 —— 说明"靠计时器采样 + rAF 驱动"的路子在
+     后台环境里根本测不出来，也间接证明了 rAF 不可依赖。
+  2) 隔离实验暴露三类问题（见 7.7 v13 修正段）：clip-path 过渡不插值、
+     双 rAF 不启动、类名同步连加导致 opacity 恒为 1。
+  3) 最终改为 JS 逐帧驱动（setTimeout 16ms + inline style），
+     用 jsdom 采样验证：
+        展开 215→357→541→643→742→824→867→891→898
+        收起 692→500→348→225→135→71→28→11→0
+     单调、有中间值 → 动画真实生效。
+  顺带修复：
+  - 重写时误删 smResetContent 导致 4 处调用悬空（ReferenceError），已补回；
+  - smClearTimer 重命名为 smStopAnim 后，closeSearch 的立即关闭分支仍引用旧名，已修；
+  - CSS 的 .search-mask-fill.anim 改为 transition:none，避免与逐帧写值打架。
+  教训（写入 7.7，务必遵守）：
+    * 单文件 App 里凡是有"进度感"的动画，一律用 JS 逐帧 + inline style，
+      不要依赖 CSS transition 承担关键视觉，更不要把启动挂到 requestAnimationFrame；
+    * 改完动画必须采样验证"是否存在中间值"，只有两端值 = 没动画。
+  快照：edit-world-search-mask-20261124-185659-239c22.html（改前）
+       当前 md5 a5b101422f79b17939edfdd217ecfd28
+
+【2026-11-24 v12 —— 搜索页圆形遮罩转场（展开/收起）】
+  需求：点搜索键时从该键位置长出圆形遮罩铺满全屏，遮罩之后是搜索界面，
+        上方模块栏以淡入淡出变成搜索框；点叉号时遮罩朝叉号方向圆形收回，
+        收完后回到进入搜索前的原板块内容。
+  实现（edit-world.html）：
+  1) 新增 #searchMask > .search-mask-fill，z-index 910（介于主页 900 与搜索页 940）；
+     用 clip-path:circle(R at cx cy) 做圆形裁剪，绝对像素、圆心可精确落在按钮中心。
+  2) smExpand()：以 #discTopSearch 中心为圆心，半径由 0 过渡到
+     smFullRadius()（圆心到四角最远距离 +2），双 rAF 后启动过渡，340ms 收尾。
+  3) smCollapse()：先加 .closing 让内容淡出；再瞬时把圆心换到 .sh-cancel 中心、
+     半径写满 R（满圆换心，视觉无跳变）；下一帧带过渡收缩到 0。
+     因两键间距 42px 远小于 R≈905px，换心完全无缝，同时满足"朝叉号方向收回"。
+  4) 内容分层淡入：.search-head 延迟 .12s、.search-body 延迟 .16s；
+     动画期间 .search-view 与 .search-body 背景透明，让下层圆可见。
+  5) 自动聚焦 120ms→260ms；结果跳转的 6 处改用 closeSearch(true) 立即关闭。
+  验证：node --check 通过；jsdom 串行状态机测试 5 个阶段（初始/展开中/展开完成/
+        收起中/收起完成）类名与 clip-path 全部符合预期；
+        几何测试确认 R 覆盖四角、满圆换心前提成立。
+        快照 edit-world-search-mask-20261124-185659-239c22.html。
+  沉淀规范：见新增第 7.7 节（含"不要用 transform:scale"与四条必修配合项）。
+
+【2026-11-24 v11 —— 搜索页图标键与主页圆钮键逐像素对齐】
+  需求：搜索栏的「搜索按钮」位置要和主页的「搜索按钮」一致；
+        搜索界面的「叉按钮」位置要和主界面的「筛选排序按钮」一致。
+  基准测量（主页 .disc-top-mask，右内距 10 / 间距 8 / 按钮 34）：
+    排序键中心距右边缘 27px，搜索键中心距右边缘 69px。
+  改动（edit-world.html）：
+  1) :root 新增 --sbtn-inset:10px / --sbtn-sz:34px / --sbtn-gap:8px，
+     主页 .disc-top-mask 与 .disc-top-btn 改用这三个变量。
+  2) 搜索页 .search-head 的 padding 改为 0 var(--sbtn-inset) 0 14px，
+     gap 改为 var(--sbtn-gap)：原来右边距 14px 比主页的 10px 多 4px，
+     是叉号位置偏移的直接原因。
+  3) .sh-cancel：宽高改为 var(--sbtn-sz)，flex:0 0 var(--sbtn-sz) 保底，
+     margin:0 → 中心距右 10+17=27px，与排序键重合。
+  4) .sh-go：宽高改为 calc(var(--sbtn-sz) - 2px)=32px，margin 由 3px 3px 3px 0
+     归零 → 中心距右 10+34+8+1(胶囊边框)+16=69px，与主页搜索键重合。
+  验证：jsdom 实测两者中心距右边缘分别为 27/27 与 69/69，栏高仍 52px；
+        node --check 通过；快照 edit-world-searchtop-align-20261124-122840-c8ca48.html。
+  沉淀规范：见新增第 7.6 节（含"放大镜为什么要小 2px"的推导与两个坑位）。
+
+【2026-11-24 v10 —— 搜索页顶栏与主页模块栏顶栏等高】
+  需求：全局搜索界面顶栏高度，要与主页上方模块栏顶栏保持一致。
+  改动（edit-world.html）：
+  1) :root 新增 --tb-h:52px 作为顶栏高度唯一真源。
+  2) .search-head 由「padding 撑高」改为固定 height/min-height:
+     var(--tb-h,52px)，上下 padding 归零、只留 0 14px；
+     原先带 padding-top:calc(12px + env(safe-area-inset-top))，
+     实测约 75px，明显高于主页的 52px，且多吃了安全区。
+  3) .search-box input 的 padding 由 15px 0 收到 9px 0 并加 line-height:20px，
+     使胶囊内高 38px，在 52px 栏内居中且不被挤压。
+  4) homeTopHeight(kind) 改为读取 --tb-h（读不到回落 52），不再硬编码；
+     #homeFeed/#homeNotify/#homeDiscover 的 padding-top 改用 var(--tb-h,52px)。
+  验证：jsdom 实测 search-head 计算高度 52px，与 homeTopHeight 返回值一致；
+        node --check 通过；快照 edit-world-searchtop-20261124-122256-8ba527.html。
+  沉淀规范：见新增第 7.5 节。
+
+【2026-11-24 v9 —— 项目落地 Word Edit 目录 + 提示词规则确认】
+  1) 项目整体搬迁到 /storage/emulated/0/Download/dsh/Word Edit/，
+     编辑世界观主文件、289 个历史版本、ew-cloud 服务端与数据目录、
+     安卓壳工程（含已构建 apk）、项目提示词、部署包归档全部收进该目录，
+     目录内新增 README.md 作为结构索引。
+  2) 第 1.2 节权威副本链改版：Word Edit/edit-world.html 成为唯一权威源；
+     旧三处副本（home、incoming、Download/dsh 根）冻结为备份，不再同步、不再反向覆盖。
+  3) 用户明确约定（长期生效）：
+     - 以后对话都围绕 Word Edit 项目 + 本提示词家族进行。
+     - 本目录的提示词文档「只许迭代、不许删除」：每次改动另存新版本号，
+       同步更新 世界观项目提示词_最新.txt，历史版本永久保留。
+     - 只有当改动本身值得沉淀成规范/坑位时才写入提示词（新增章节或追加本章），
+       不为凑数而记录。
+  4) 记录一处历史事实：用户所说的「Download 里的世界观总结文件夹」，
+     实际路径为 Download/dsh/世界观项目总结（Download 根目录下无同名文件夹）。
+
+【2026-10-31 v1】
+  - 建立本文件。明确：动手前先读；历史版本永不删除；本次不写超链接。
+  - 记录一级/二级/三级菜单规范、左右滑动分页、模块高亮指示器、块统一结构、
+    存储键、主题系统、历史坑位清单。
+
+================================================================
+
+【2026-10-31 v2】
+  - 新增 3.6：二级栏目（动态分区 / 通知分区）横向滑动分页，
+    滑到尽头后链式带动一级栏目；1:1 跟手、0.16W 翻页阈值、
+    chain 模式写 #homeBody.scrollLeft，__homeChaining 防止重绘打断。
+  - 新增 4.7：顶部栏目的下划线指示器 .ht-ind，
+    与模块高亮同一套逻辑：首次不动画、点击滑动、
+    滑动中宽度/位置双插值、保持可视范围；标题栏去掉下边缘描边。
+  - 分页内容一次性全部渲染，滑动只改 transform。
+
+【2026-10-31 v8 —— 图片盲水印 v2（双身份）】
+  1) 算法改为 4×4 分块 DCT-QIM（块 4×4），系数对 (1,2) 与 (2,1)，
+     量化步长 WM_DELTA=12；块按 WM_STRIDE=97 打散到 384 位槽位，
+     提取时逐位多数表决并给出置信度。
+  2) 载荷 384bit 布局：
+       0..7      magic 0xA5
+       8..15     版本 2
+       16..159   作者 UID 全名（24 字符 × 6bit）
+       160..303  观看者 UID 全名（24 字符 × 6bit）
+       304..335  作者时间（自 2020-01-01 的秒数）
+       336..367  观看时间（同上）
+       368..383  加权校验和
+     字符表：0..35 = 0-9a-z，36 = '-'，38..63 = 'A'-'Z'
+     （保留大小写，因为 UID 以大写 U 开头）。
+  3) 插入图片：写作者 UID + 插入时间，观看者字段留空。
+  4) 观看时重打：openReader 渲染后 260ms 调 wmRestampScope(#readerTrack)，
+     对 img[data-wm-author] 逐个用“观看者 UID + 观看时间”重嵌（作者字段保留），
+     处理过的图标记 data-wm-viewer 防止重复。
+  5) 管理员「🔍 水印检测」显示：作者 ID、观看者 ID、作者时间、观看时间、
+     校验、置信度、采样块数。两者不一致 → 观看者即传播者。
+  6) 视频：浏览器不能逐帧重编码，改为“抽首帧做封面 + 封面盲水印”
+     （wmProcessVideoFile：loadeddata → seek 0.3s → seeked 时 wmStampSource
+     抽取画面并嵌作者指纹），卡片显示封面 + ▶ + 「🔒 封面水印」。
+  7) 明文覆盖层 #wmLayer（opacity .03）保留，作为翻拍可见的第二道标记。
+  8) 已验证：900×650 图像在 clean / ±2 噪声+亮度-6 / 量化到 4 的倍数
+     三种情况下，置信度 100%、校验通过、作者与观看者 UID 均正确还原。
+  9) 借鉴自 https://github.com/tucaodashen/invisible_video_watermark 的思路：
+     分块 DCT + 量化承载比特 + 多份冗余表决；未使用其 Python 代码。

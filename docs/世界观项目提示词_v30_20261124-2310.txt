@@ -1,0 +1,1216 @@
+================================================================
+《编辑世界观》单文件 DEMO —— 项目提示词 / 注意事项总纲
+版本 v30  创建 2026-11-24 23:10（v29 基础上：预览界面封面 .pv-hero 也统一为 16:9）
+================================================================
+
+■ 0. 使用规则（最高优先级：动手前必读）
+
+0.1 任何一次修改、排查、回答之前，先完整读一遍本文件。它记录的是
+    “已经踩过的坑 + 已经定稿的交互规范”，比记忆和旧对话更可靠。
+
+0.2 本文件会由用户不断补充。补充规则：
+    - 每一次补充/修订，另存为新的版本文件（v2、v3 …），旧版本永久保留，
+      任何情况下都不删除历史版本。
+    - 目录内始终有一个「世界观项目提示词_最新.txt」，指向当前最新内容（副本）。
+    - 新增内容统一追加到本文件第 10 章「补充记录」，并标注日期。
+
+0.3 上下文被压缩后，若不确定某处实现细节，不要凭旧记忆改代码，
+    先读本文件，再读 edit-world.html 对应函数，再动手。
+
+
+0.4 术语定义（必须分清，勿混用）
+
+  【一级栏目】= 底部导航栏（.home-nav）里的四个入口：
+                发现 / 动态 / 通知 / 我的。
+                它们对应四个整屏页面（.home-pane），由 #homeBody 横向分页承载。
+
+  【二级栏目】= 顶在“标题栏”上的那排文字标签（.home-top 里的 .ht-tab）：
+                动态 → 广场 / 互动 / 扩列 / 问答
+                通知 → 互动 / 私信 / 系统
+                它们只属于某个一级栏目，由 .sec-track 横向分页承载，
+                用 .ht-ind 细下划线指示当前位置。
+
+  【三级】= 菜单层级意义上的三级（二级菜单里再展开的面板），与栏目无关。
+            见第 2 章：一级菜单（底部工具栏）/ 二级菜单（面板）/ 三级菜单（面板里的子面板）。
+
+  一句话记忆：
+    底部导航 = 一级栏目；标题栏标签 = 二级栏目；
+    底部工具栏 = 一级菜单；其上面板 = 二级菜单；面板里再展开 = 三级菜单。
+
+■ 1. 项目形态与硬性约束
+
+1.1 单文件：edit-world.html（HTML + CSS + JS 全内联，无构建、无框架、无外链库）。
+1.2 权威副本链（2026-11-24 起改版，v9）：
+    /storage/emulated/0/Download/dsh/Word Edit/edit-world.html   ← 唯一权威源（工作区，chmod 644）
+    该目录整体即项目工作区，结构见同目录 README.md：
+      Word Edit/
+        edit-world.html            主文件（唯一权威）
+        edit-world-versions/       历史快照（289 个，只增不删）
+        ew-cloud/                  云同步服务端（server.mjs / public / test / start.sh）
+        ew-cloud-data/             服务端数据（_system/*.enc、users/<id>/works）
+        edit-world-apk/            安卓壳工程（com.dsh.worldview）+ 已构建 世界观.apk
+        世界观项目总结/            本提示词家族（与 Download/dsh/世界观项目总结 同源）
+        _archive/                  部署包 zip、worldview.keystore
+    以下旧副本自 2026-11-24 起【冻结为备份】，不再作为同步链路，也不要反向覆盖：
+      /data/data/com.dsharnessmobile.shell/files/home/edit-world.html
+      …/.dsh/workspaces/incoming/edit-world.html
+      /storage/emulated/0/Download/dsh/edit-world.html
+    注意：DSH 会话注册的工作区仍是「临时工作区」(…/workspaces/incoming)，
+    无法在会话内改注册路径；因此所有读写一律用 Word Edit 的绝对路径，
+    效果等同工作区，切勿把 181MB 版本库往 incoming 里塞。
+1.3 旧 workspace 副本随时可能被系统清空；一旦发现改动“凭空消失”，
+    先确认没有误改到冻结副本（权威源只有 Word Edit/edit-world.html 一处）。
+1.4 每次改完必须做：抽取最后一个 <script> 到 _app.js → node --check → 通过后写回权威源 → md5sum 核对。
+    （曾多次因语法错误/函数被删导致整页白屏，只能靠这一步兜住。）
+    改前先在 edit-world-versions/ 存快照，命名沿用：
+    edit-world-<改动摘要>-<YYYYMMDD-HHMMSS>-<hash>.html
+1.5 用户明确的成本约束：不要反复启动浏览器/服务器做端到端测试（Token 额度有限），
+    改完直接交付文件让用户自测。只在“改不动了、需要确定性证据”时才做最小验证。
+1.6 交付方式：present 文件卡片 + 说明改了什么、md5。
+
+■ 2. 底部菜单体系（一级 / 二级 / 三级）—— 最强规范
+
+2.1 层级关系
+    - 一级菜单：底部常驻工具栏 #bottomBar（编辑界面）。
+    - 二级菜单：从一级菜单某个按钮展开的面板（样式 #stSheet、颜色 #cpSheet、
+      插入菜单、链接设置等）。
+    - 三级菜单：从二级菜单内部再展开的面板（例如颜色面板里的取色子面板、
+      字体面板里的字号/颜色子层）。
+
+2.2 贴合与圆角（用户反复强调，必须严格）
+    - 一级菜单必须与二级菜单「牢牢贴住」：一级菜单 bottom = 键盘高度 + 全部已展开
+      二级/三级面板高度之和，中间不允许有任何缝隙、不允许有过渡动画造成的错位。
+    - 二级菜单不允许有左上、右上圆角（border-radius:0 的上半部分必须是方角）。
+    - 三级菜单遵循同一规律：同样贴住上级、同样不要上方圆角。
+    - 结论：面板样式统一为 position:fixed; left:0; right:0; bottom:0; border-radius:0;
+      只保留顶部一条细分割线/阴影，不允许“卡片式浮窗”外观。
+    - 实现位置：applyLayout() 统一计算（sheet / cpSheet / stSheet 三者高度求和），
+      配合 animateSecondaryIn / animateSecondaryOut 逐帧同步一级菜单位移。
+
+2.3 布局算法（唯一真源 applyLayout）
+    bar.style.bottom = kbOffset() + sheetH + cpH + stH + 'px'
+    - 展开/收起时 body 加 sec-anim 类，applyLayout 直接返回，避免动画与重算打架；
+      动画结束移除 sec-anim 再恢复正常布局。
+    - 每个二级面板都要有 ResizeObserver，内容高度变化时重算，否则会出现压字/悬空。
+    - 键盘弹出用 visualViewport 计算 kbOffset()，不要用 window.innerHeight 差值硬编码。
+
+2.4 下滑关闭
+    - 二级菜单：在面板内下滑、且其内容已经滚到顶部（scrollTop<=0）时才启动关闭手势；
+      手指移动 1:1 跟随（transform: translateY(dy)），松手位移 > 70px 走
+      animateSecondaryOut 收起，否则回弹。
+    - 三级菜单：同样下滑关闭，但关闭后要「重新弹出二级菜单」，不是直接回到底部。
+    - 已绑定下滑关闭的面板：sheet（插入菜单）、cpSheet（颜色）、stSheet（样式）、
+      主题色抽屉、账户/设置抽屉等。统一用 bindSheetSwipeClose / bindSheetDrag 系列，
+      不要每个面板各写一套。
+
+2.5 三级菜单的返回键
+    - 三级菜单右上角固定一个返回按钮（✕ 或 ←），点击后回到二级菜单
+      （关闭三级 → 恢复二级，且一级菜单保持贴合）。
+    - 该返回键位置、大小与二级菜单右侧关闭键保持一致，保证手感统一。
+
+2.6 复用原则（重要）
+    - 二级菜单里“颜色选择”只有一套实现：openColorPicker(which)。
+      样式面板取字色、表格底色/边框色、标签色、主题色全部复用它，
+      禁止另写取色器（曾因重复实现 rgb2hsv 同名不同参互相覆盖，取色错乱）。
+    - 主题色场景：openColorPicker('theme') + 钩子 CP_THEME_HOOK，
+      面板形态改为圆角抽屉 + 把手，实时预览、节流保存，关闭时清空钩子。
+    - 其它文字编辑界面（正文、标题、表格单元格、动态编辑器）下方的
+      一级工具栏 + 二级面板逻辑可直接搬用，不要复制出第二套实现。
+
+■ 3. 左右滑动分页逻辑
+
+3.1 数据模型
+    state.modules 是有序模块名数组；每个模块对应一“页”。
+    阅读器：每页一个 .reader-page，横向排列在 #readerTrack，data-m=模块名。
+    编辑器：每个模块一个 .fs-page，横向排列在 #fsTrack；只有当前页里放真实 #fsBody。
+
+3.2 手势本体
+    - 使用原生 scroll-snap：pager{overflow-x:auto; scroll-snap-type:x mandatory;
+      -webkit-overflow-scrolling:touch}；page{scroll-snap-align:center; flex:0 0 100%}。
+    - 不自己接管拖拽位移（曾用 overlay 1:1 拖拽层，手感与原生不一致、且会吞掉点击），
+      原生滑动 + scroll-snap 才是最终方案。
+    - 编辑器额外用 bindModuleSwipe 兜底“快速甩动”：touchmove 中
+      |dx|>70 且 |dx|>|dy|*1.6 判定为翻页，直接跳相邻模块。
+    - editorCanSwipe() 是编辑器翻页的闸门：有选区、焦点在可编辑 .tx 内、
+      任一二/三级面板展开、插入菜单展开时，一律不翻页（避免和选字/输入打架）。
+
+3.3 停稳判定（关键）
+    afterScrollSettles(pager, fn)：每 90ms 采样一次 scrollLeft，
+    连续两次变化 <1px 才认为停稳，然后执行 fn。不要用固定 setTimeout 猜动画结束。
+
+3.4 编辑器“原地换页”
+    switchEditorModuleInPlace(idx)：停稳后，把旧的 #fsBody 取下，
+    旧页还原为只读预览（editorPageHTML / pageHTML 的 view 版），
+    新页清空后把真实 #fsBody 插进去，不改 scrollLeft。
+    这样能连续滑动多页，不会每滑一页就整屏重建、也不会跳回原位。
+
+3.5 阅读器
+    - #readerPager 原生 scroll-snap，页面由 renderReader() 一次性铺满。
+    - pagerGoTo(pager, idx, smooth)：跳页统一入口；非平滑模式先临时关闭
+      scrollSnapType 再设 scrollLeft，下一帧恢复，避免吸附把定位弹回去。
+    - 点击模块标签同走 pagerGoTo + tabIndicatorTo，不要直接改 scrollLeft。
+
+
+3.6 二级栏目分页与一级栏目的滑动优先级（新增，2026-10-31）
+
+  场景：一级栏目 = 底部导航（发现 / 动态 / 通知 / 我的）；
+        二级栏目 = 标题栏标签（动态：广场/互动/扩列/问答；通知：互动/私信/系统）。
+        二级栏目属于它所在的那一个一级栏目，二者是“父页面 / 子分页”的关系。
+
+  规则（务必按此实现，用户明确要求）：
+  (1) 横向滑动优先作用在“二级栏目”上：先切换二级栏目内容。
+  (2) 只有当二级栏目已经滑到尽头（第一页再往右、最后一页再往左），
+      继续滑动才传递给“一级栏目”，即切换底部导航对应的整屏页面
+      （发现 / 动态 / 通知 / 我的）。
+  (3) 二级栏目的切换必须是 1:1 跟手的滑动分页，不允许“点一下才换”。
+
+  实现方式（section pager）：
+  - 结构：.sec-wrap（touch-action:pan-y; overflow:visible）
+            > .sec-track（display:flex; will-change:transform）
+              > .sec-page × N（flex:0 0 100%）
+    .home-pane 设 overflow-x:hidden 负责横向裁切，竖向仍由它负责滚动。
+  - 位置：track.style.transform = translateX(-idx*W)，W = wrap.clientWidth；
+    拖动时 off = -cur*W + dx，并 clamp 到 [-(N-1)W, 0]。
+  - 手势判定：位移 <10px 视为未定向；|dy| >= |dx| 直接放弃（交给页面竖向滚动）。
+  - 到达端点判定：cur >= N-1 且 dx<0，或 cur <= 0 且 dx>0 → 进入 chain 模式：
+      * 置 window.__homeChaining = true（阻止一级栏目的重绘打断手势）；
+      * preventDefault，把位移直接写进 #homeBody.scrollLeft
+        （base - dx，clamp 到 [0, max]），实现“接着滑一级栏目”的 1:1 跟手；
+      * 松手时把 #homeBody 吸附到最近的整页：scrollTo({left: i*W, behavior:'smooth'})，
+        260~280ms 后复位 __homeChaining。
+  - 未进入 chain 时：松手按位移阈值判定翻页，|dx| > W*0.16 认为要翻页，
+    方向由 dx 正负决定；翻页用 transform .28s cubic-bezier(.33,1,.68,1) 收尾。
+  - bindHomePager() 的防抖回调必须先检查 window.__homeChaining：
+    若正在链式滑动，则 220ms 后再试，绝不能在手指还按着时重绘整页。
+  - 二级栏目点击必须真的换页：点击处理只调 gotoSection(kind, idx, true)，
+    由它移动 .sec-track 并同步 .ht-ind；不要用“重新 render 整个一级栏目”代替，
+    否则会出现“标签变了、内容没变”的假切换。
+  - 各分页内容一次性全部渲染（所有二级栏目页都建好），滑动时只改 transform，
+    不重新渲染，否则会卡顿、丢手势。
+  (4) 手势必须挂在「整屏页 .home-pane」上，不能只挂在内容容器上，
+      否则用户在标题栏与内容之间的空白处起手时，仍然由原生横向滚动直接切一级栏目。
+      做法：track.closest('.home-pane') 作为 host 绑定 touchstart/move/end；
+      标题栏 .ht-tabs 自身需要横滑，touchstart 里遇到 closest('.ht-tabs') 直接放弃。
+  (5) 禁止原生横向滚动抢手势：
+      .home-pane.has-sec { touch-action: pan-y }   /* 有二级栏目时只允许竖向原生滚动 */
+      .ht-tabs { touch-action: pan-x }             /* 标题栏自己横滑 */
+      动态页、通知页在渲染时给对应 .home-pane 加 has-sec 类。
+      这样横滑永远不会先被 #homeBody 的 scroll-snap 吃掉，一级栏目只由代码切换。
+  (6) chain 期间必须临时关闭一级分页器的吸附：
+      homeBody.style.scrollSnapType='none'，松手吸附完成前恢复 ''（回到样式表规则），
+      否则 scroll-snap 会在拖动过程中把 scrollLeft 拽回整页，表现为“滑一点就回弹”。
+  (7) 一级栏目切换的合法入口只有两个：
+      ① 二级栏目到端点后的继续滑动（chain）；
+      ② 点击底部导航。
+      除此之外任何地方都不应直接改 #homeBody.scrollLeft。
+  (8) 【一次手势只走一格】松手后 next = cur + (dx<0 ? +1 : -1)，
+      只允许前进/后退一个二级栏目，绝不允许按位移距离跨越多个栏目。
+      原因：用户要的是“逐一滑动按顺序展示”，跳多格会让内容与预期错位。
+  (9) 【监听唯一性】bindSecPager 只能给每个 .home-pane 绑一次
+      （host._secKind 标记），内部通过 document.getElementById('feedTrack'/'notifyTrack')
+      动态取当前 track。若每次渲染都往同一个 host 上再绑一遍监听，
+      旧监听仍持有已经脱离文档的旧 track，一次手势会触发多份逻辑，
+      表现为“从第一个栏目一滑就跳到最后一个栏目”。
+  (10) 【翻页冷却】gotoSection 之后写 host._secLock=Date.now()，
+      touchstart 发现距上次翻页 <340ms 时直接忽略，
+      防止 touchend 抖动/连点造成连续翻页。
+  (11) 点击栏目与滑动的区别：
+      - 点击：允许直接跳到目标栏目（点击即目标页），下划线动画只要保证
+        目标栏目最终落在可视范围内即可（keepTopIndVisible）。
+      - 滑动：只能一格一格地前进/后退，不允许跳跃。
+
+
+
+■ 4. 顶部模块高亮（tab 指示器）逻辑
+
+4.1 结构
+    .tab-ind 是一个绝对定位的色块（背景 var(--acc)），位于标签条内部，
+    通过在标签之间平移 + 改宽来指示当前模块。阅读器 #readerTabs 与编辑器
+    #fsTabs 共用同一套函数，按钮类分别是 reader-tab / fs-tab。
+
+4.2 首次定位不动画
+    layoutTabIndicator(box, btnClass)：若 .tab-ind 不存在则新建，
+    首次直接写 transform 并强制 reflow（getBoundingClientRect），再恢复 transition，
+    保证“第一次出现时不是从左上角飞过来”。
+
+4.3 滑动中实时跟随（interpTabs）
+    每帧用 pager.scrollLeft/clientWidth 得到浮点页码 f，
+    在相邻两个标签之间线性插值：宽度、left、translateX 同时插值，
+    并调用 followIndX 让标签条自身滚动跟随（内容坐标 offsetLeft 计算）。
+    同时按 Math.round(f) 切换 .active 类。
+    注意：这里只做“跟随”，不做布局重排；重排会导致手势中断。
+
+4.4 点击标签
+    tabIndicatorTo(box, cls, btn, animate)：
+      先让指示器平滑移动到目标（.24s cubic-bezier(.33,1,.68,1)），
+      再执行内容切换，避免“先换内容、指示器才飞过去”的错位感。
+
+4.5 停稳后校正
+    keepIndVisible(box, animate)：用 getBoundingClientRect 判断指示器是否
+    出了标签条的左右可视区（留 18px 内边距），必要时用 animateTabScroll
+    以 rAF + easeOutCubic 滚动标签条（不要用 scrollIntoView，会和横向分页抢滚动）。
+
+4.6 状态保持
+    renderEditorTabs / renderReader 重绘前先记住 box.scrollLeft，重绘后写回；
+    .tab-ind 元素本身跨重绘复用（不要随 innerHTML 一起销毁），否则会出现闪烁。
+
+
+4.7 顶部二级栏目的下划线指示器（.ht-ind，新增 2026-10-31）
+
+  与模块高亮 .tab-ind 是同一套思路，只是表现形式不同（细下划线而非整块高亮）：
+  - 结构：.feed-tabs.ht-tabs（position:relative） > .ht-tab × N + .ht-ind
+    .ht-ind { position:absolute; left:0; bottom:2px; height:3px;
+              border-radius:2px; background:var(--acc);
+              transition: transform .26s cubic-bezier(.33,1,.68,1),
+                          width     .26s cubic-bezier(.33,1,.68,1) }
+  - 首次定位 layoutTopInd(box)：新建指示器时先写 transform 并强制 reflow，
+    再恢复 transition，保证第一次出现不会从最左侧飞过来。
+  - 点击切换 topIndTo(box, btn, true)：宽度取 btn.offsetWidth，
+    位置取 btn.offsetLeft，先滑动指示器再换内容。
+  - 滑动过程中 interpTopInd(tabs, f)：
+    f = -off / W（浮点页码），在相邻两个栏目之间线性插值，
+    **宽度和位置同时插值**（宽度随百分比变化），
+    同时 keepTopIndVisible(tabs, x, w) 保证高亮始终落在栏目条可视范围内
+    （内边距 20px，超出就把 tabs.scrollLeft 拉过去）。
+  - 栏目文案字号 17px、无胶囊底色背景，选中项用主题色 var(--acc)。
+  - 顶部标题栏不要下边缘描边（.home-top{border-bottom:none}）。
+
+■ 5. 块（词块）与编辑/预览统一结构
+
+5.1 单一出口 blockHTML(block, mode, opts)
+    <div class="blk view-block" data-id data-block data-type data-mode="edit|view">
+      <div class="gutter"><div class="handle">6 个点</div></div>
+      <div class="body view-content">…blockInnerHTML(block, mode)…</div>
+      [✎ 编辑按钮（仅 view 且 opts.mod 且非 noEditBtn）]
+    </div>
+    - edit 态：有 gutter/handle、内容 contenteditable=true、可见文本框、工具栏可用。
+    - view 态：.gutter display:none、无 contenteditable、无文本框底纹。
+    - 内容生成同样单一出口 blockInnerHTML(b, mode)：文本/标题/表格/文件四种块，
+      两种模式 DOM 结构一致，只有 contenteditable 与末尾空行占位 <p class="tail"> 的差别。
+    - 禁止再写“预览一套 DOM、编辑一套 DOM”，这是历史上反复出问题的根源。
+
+5.2 分页页面装配单一出口 pageHTML(mod, mode, opts)
+    editorPageHTML / readerPageHTML / viewHTML 都必须复用它。
+
+5.3 空态
+    模块无内容显示“（此处没有内容）”；世界概览是固定信息页（编辑时不进正文，
+    阅读时显示信息卡，编辑标签页里是表单）。
+
+■ 6. 数据与本地存储键（均为 localStorage）
+
+  dsh.worlds            世界观注册表 [{id,name,t,owner,visibility,state}]
+  dsh.activeWorld       当前世界观 id
+  dsh.users             账号列表 [{u,p,uid,admin?}]
+  dsh.session           当前登录用户名（存的是用户名字符串，改名要同步改）
+  dsh.devId             设备指纹
+  dsh.feed              动态列表
+  dsh.notify            通知/公告（上限 400 条）
+  dsh.ui                界面配置 {mode: light|dark|black|system, acc: #rrggbb}
+  dsh.writeLog          全局写作日志（热力图）
+  dsh.writeDay.<worldId> 按世界统计
+  dsh.chars.<worldId>   字数基线
+  dsh.draft.*           编辑器草稿/快照
+
+  约定：作品的作者归属一律用 UID（w.owner = uid），显示名通过 worldAuthor(w)
+  反查账号表，回退 ownerName；绝不把用户名直接当作者标识存。
+
+■ 6.5 主页作品卡片封面比例（2026-11-24 新增）
+
+  .disc-cover 是主页「发现」页作品卡片的封面区（世界 / 人物 / 故事三种卡片共用）。
+  现行：aspect-ratio: 16/9; height:auto; overflow:hidden
+
+  历史：v29 之前是固定 height:92px，导致比例随屏幕宽度浮动：
+    屏宽 360 → 1.74:1 ; 393 → 1.92:1 ; 414 → 2.03:1 ; 430 → 2.12:1
+  同一张封面在不同手机上构图差异明显，故改为按宽度定高的 16:9。
+  改后各屏宽一律 1.78:1（393 屏下高约 99px，比原来的 92px 略高）。
+
+  实现要点：
+  - 封面用的是 background-image + background-size:cover，
+    不是 <img> 标签，所以改比例只重新裁切、不会拉伸变形。
+  - 必须保留 overflow:hidden，避免内容溢出圆角框。
+  - coverFly() 通过 getBoundingClientRect() 动态读尺寸，改比例无需同步修改它。
+
+  想调比例时：只改 aspect-ratio 一处（如 16/10 更方、2/1 更扁），
+  不要退回固定 height —— 那会重新引入「不同屏宽构图不一致」的问题。
+
+  【配套：预览界面封面 .pv-hero 同样 16:9（v30）】
+  作品详情页（世界观 / 人物 / 故事）的顶部封面用 .view-content .pv-hero，
+  必须与卡片封面 .disc-cover 保持同一比例，否则从卡片点进详情时构图会跳。
+  历史问题（v30 修复）：
+    · 有封面时模板里写死内联 height:200px；无封面占位块是 height:140px；
+    · 两者比例差很多（393 屏下 1.82 vs 2.61），且页面在"有/无封面"间切换时高度会跳。
+  现行：
+    .view-content .pv-hero{width:100%!important;aspect-ratio:16/9;height:auto!important;
+      display:block;border-radius:12px;margin:0 0 14px;object-fit:cover;
+      max-height:none;overflow:hidden;…}
+    .pv-hero.pv-ph / .pv-hero.pv-ph.pv-ph-char 同样 aspect-ratio:16/9;height:auto
+  要点：
+    · 必须保留 !important —— 模板里的 img 仍可能带内联 height；
+    · 占位块也要 16:9，否则有无封面时页面高度不一致、切换会跳；
+    · 加 overflow:hidden，避免图片溢出圆角；
+    · coverFly() 用 getBoundingClientRect 动态取尺寸，改比例无需动它。
+
+■ 7. 主题系统
+
+7.1 CSS 变量层：--acc / --acc-sh / --acc-soft / --acc-strong / --acc-btn / --acc-45，
+    全文颜色一律走 var()，不要再硬编码 #5b8ff9。
+7.2 深浅色：body.dark、body.black 两套覆盖；black 必须写在 dark 之后且用
+    body.dark.black 提高特异性，否则不生效。
+7.3 模式：light / dark / black / system；system 监听 matchMedia 变化实时切换。
+7.4 主题色保存到 dsh.ui.acc，应用时由 hexRgb() 派生 5 个透明度变量。
+
+7.5 顶栏高度统一走 --tb-h（2026-11-24 新增，必读）
+
+  单一真源：:root{ --tb-h:52px }（在 :root 那行变量表末尾追加）。
+  以下【四处】必须共用它，禁止再各写 52 或靠 padding 撑高：
+    - 主页模块栏顶栏 .home-top：JS 的 homeTopHeight(kind) 从
+      getComputedStyle(document.documentElement) 读 --tb-h 返回，
+      不再硬编码 return 52；feed/notify/discover 返回该值，mine 返回 0。
+    - 有顶栏页面的内容顶部预留：#homeFeed,#homeNotify,#homeDiscover
+      { padding-top:var(--tb-h,52px) }。
+    - 全局搜索页顶栏 .search-head：height/min-height 均为 var(--tb-h,52px)，
+      padding 只留左右 0 14px（上下必须为 0）。
+    - 阅读界面顶栏 .reader-top（世界观 / 人物 / 故事共用同一套 DOM）：
+      height/min-height 均为 var(--tb-h,52px)，padding:0 14px（v28 新增）。
+      原来它靠 padding:12px 14px 撑高，实测比主界面高，三处来回切换时高度会跳。
+      注意：.reader-tabs（顶栏下方的模块标签栏）不属于顶栏，保持原样。
+  硬性约束：
+    (1) 搜索页顶栏不得叠加 env(safe-area-inset-top)。主页顶栏不含安全区，
+        若搜索页加了，二者就不等高了 —— 这是本次修正的直接原因。
+        （其它独立页面如 .set-bar/.acc-bar/.mine-hero 仍可用安全区，不受此条约束。）
+    (2) 固定高后，栏内元素总高必须 ≤ --tb-h：搜索框内 input 用 padding:9px 0 +
+        line-height:20px（=38px），.sh-go 高 32px（=--sbtn-sz-2px）、margin 为 0，
+        取消键 34px、返回键 36px。改这些尺寸要重新核算，超了会被裁切/挤压。
+    (3) 语义区分（术语勿混）：
+        - 「上方模块栏顶栏」= 主界面 .home-top 的二级栏目条（52px，带 .ht-tab/.ht-ind）；
+        - 「搜索框界面的顶栏」= 全屏 .search-view 里的 .search-head（返回键 + 胶囊输入 + 取消键）。
+        两者视觉上要等高，但不是同一个元素，改一处务必同步另一处。
+    (4) 调整高度只改 :root 的 --tb-h 一处即可全局同步；若某处出现固定数字 52px，
+        视为回归 bug，应改回 var(--tb-h)。
+
+7.6 顶栏右侧图标键的横向对齐（2026-11-24 新增，必读）
+
+  需求：搜索页里的两个图标键，必须与主页发现页右上角的两个圆钮「位置完全一致」。
+
+  对应关系（用户口径 → 实际元素）：
+    「主页的那个搜索按钮」   = #discTopSearch（.disc-top-btn，右侧第二个/左侧那个）
+    「主界面的筛选排序按钮」 = #discTopSort  （.disc-top-btn，最右那个）
+    「搜索栏的那个搜索按钮」 = .sh-go        （搜索胶囊内嵌放大镜）
+    「搜索界面的叉按钮」     = .sh-cancel    （最右侧圆形叉号）
+
+  尺寸与间距的唯一真源（:root 变量）：
+    --sbtn-inset:10px   最右按钮到屏幕右边缘的距离
+    --sbtn-sz:34px      圆钮直径
+    --sbtn-gap:8px      两个圆钮之间的间距
+  由这三个值推出的中心点（改值即两端同步，禁止再写死）：
+    最右键中心距右边缘 = inset + sz/2                = 27px
+    左一个中心距右边缘 = inset + sz + gap + sz/2     = 69px
+
+  两处实现（必须保持一致）：
+    - 主页：.disc-top-mask{padding:0 var(--sbtn-inset) 0 0; gap:var(--sbtn-gap)}
+            .disc-top-btn{width/height:var(--sbtn-sz)}
+    - 搜索页：.search-head{padding:0 var(--sbtn-inset) 0 14px; gap:var(--sbtn-gap)}
+              .sh-cancel{width/height:var(--sbtn-sz)}          → 落 27px
+              .sh-go{宽高 calc(var(--sbtn-sz) - 2px); margin:0} → 落 69px
+
+  为什么放大镜要小 2px：
+  它是嵌在 .search-box 胶囊里的，胶囊有 1px 边框。要让「图标中心」而不是
+  「按钮外框」对齐 69px，就必须把右移的边框厚度抵消掉，所以 32+1=33，
+  33+32/2=69。若把 .sh-go 改成和主页一样的 34px 且 margin:0，中心会跑到 70px，
+  肉眼可见偏左 1px（放大镜看起来"离叉号远了一点"）。改尺寸后务必重算：
+    中心 = inset + sz + gap + border(1) + goW/2
+
+  坑位：
+    (1) .sh-go 以前的 margin:3px 3px 3px 0 是为了在旧 padding 撑高的栏里居中，
+        栏改成固定高 + flex 居中后，这个 margin 会让图标向右偏 3px，必须归零。
+    (2) 1904 行的组合选择器 .back-top,.icon-btn,.sh-cancel{min-width:0} 会覆盖
+        后面给 .sh-cancel 写的 min-width，所以叉号键靠
+        flex:0 0 var(--sbtn-sz) 保底宽度，不要依赖 min-width。
+    (3) 若将来在主页顶栏增删按钮，中心点公式整体位移，搜索页必须同步改；
+        判断依据只看「中心距右边缘」这组数字，不看 DOM 顺序。
+
+7.7 搜索圆形遮罩：层级、覆盖与圆心（v15 现行实现，必读）
+
+  用户明确的层级要求（由低到高）：
+    ① 主页内容（首页各板块）
+    ② 搜索圆形遮罩（盖住的部分 = 搜索界面背景）
+    ③ 主页顶栏、搜索顶栏（两者都在遮罩之上）
+  注意：用户原话是"遮罩在搜索顶栏的下面，同时也在主页顶栏的下面"。
+
+  【DOM 归属是这条要求能否成立的关键】
+  遮罩与正文必须放在 .home-view 内部，不能放在 body 上：
+    <div class="home-view" id="homeView">
+      <div class="search-mask" id="searchMask">…圆盘…</div>
+      <div class="search-bg" id="searchBg">…正文…</div>
+      <div class="home-top"></div>      ← 主页顶栏，z-index:8
+      <div class="home-body">…        ← 首页内容
+    </div>
+    <div class="search-head" id="searchHead">  ← 搜索顶栏，body 下，z-index:950
+  为什么不能放 body 上：
+    - 若遮罩 z-index < 900：被 .home-view 整层（不透明背景）完全盖住，永远看不见；
+    - 若遮罩 z-index > 900：能看见，但会把主页顶栏也盖住，违反"遮罩在主页顶栏下面"。
+    只有放进 .home-view 内部，才能在"压住首页内容"的同时被 .home-top 压住。
+  层内数值：遮罩 z-index:5，正文 z-index:6，主页顶栏 z-index:8；
+           搜索顶栏在 body 层 950 > .home-view 900，所以在最上层。
+
+  【圆弧覆盖半径：最容易算错的一处】
+  圆心在屏幕右上角的搜索键上，不是屏幕中心。到最远角（左下）的距离约
+  0.9 倍屏幕对角线长度，因此：
+    正确：R = max(|cx-0|,|W-cx|,|cy-0|,|H-cy| 组合出的四角最大距离)
+          D = 2R + 8（余量）
+    错误：D = 屏幕对角线      ← v14 的 bug，圆心偏右上时只覆盖约一半屏幕，
+                                动画在没铺满时就停了（用户明确反馈过）
+  实测参考（393×851 屏，搜索键圆心 347.8,26）：需 R=895，
+    直径必须 ≥1791；旧算法给 937（半径 468），只盖住一半。
+  收尾校验：展开动画最后一帧强制 scale=1，并复查；防止计时器节流导致 scale<1 就收尾。
+
+  【圆心切换时机】
+    展开：圆心 = 主页搜索键 (#discTopSearch) 中心。
+    收起：圆心 = 搜索顶栏的叉号 (.sh-cancel) 中心。
+    换心必须发生在【收起动画开始之前】、且圆盘仍处于 scale=1 的满屏状态。
+    因为满屏圆换心在视觉上不可见，之后从满屏收缩，方向自然就是"从叉号往回收"。
+    若把换心放进逐帧回调，第一帧 scale 已 <1，圆心跳变会露出来。
+
+  【绝不用 clip-path，绝不用 rAF / CSS transition 启动动画】
+  clip-path 在 Android WebView 合成层上绘制失效（本项目连续失败两次）；
+  rAF 在后台/被节流 WebView 里可能一次都不触发；CSS transition 在部分
+  WebView 或"移除动画"设置下不插值。现行方案：
+    - 真实圆盘 div + transform:scale()，transform 由合成器执行，不重排；
+    - smRunAnim 用 setTimeout(step,16) + Date.now() 推进，fn(p) 拿线性进度；
+    - 逐帧只写 transform；width/height/left/top 仅在圆心或直径变化时才写。
+  时间线（SM_DUR=520ms）——【全程并行、同时收尾】，这是 v16 的重点：
+    展开：圆盘 scale = k，顶栏 opacity = k，正文 opacity = k，三者共用同一个 k，
+          所以任意时刻数值完全相等，并在 p=1 同时到达 1。
+    收起：圆盘 scale = 1-k，顶栏/正文 opacity = 1-k，同样共用一个 k，
+          在 p=1 同时归零。
+    k = smEaseSoft(p) = p*(2-p)*0.15 + p*0.85  —— 近似匀速、仅尾部轻微缓出。
+
+  【为什么不能用强 ease-out + 分段淡入（v15 的错，用户明确反馈过）】
+  v15 用 k=1-(1-p)^2.4 推圆、顶栏在 p∈[0.45,0.78] 才淡入：
+     p=0.6 时圆已 0.889，而正文淡入才 0.059 —— 相差 14 倍；
+     圆在约 312ms 就视觉铺满，正文要到 478ms 才结束，错位约 166ms。
+  主观感受就是"淡入淡出明显晚于遮罩动画播放完毕"。
+  修正后实测（每 55ms 采样）圆/顶栏/正文三者数值完全一致，最大偏差 0.00：
+     0.10 → 0.24 → 0.36 → 0.48 → 0.60 → 0.71 → 0.80 → 0.91 → 1
+  凡是"淡入+扩散"这类复合动画，一律共用同一进度变量，不要给不同元素设不同区间；
+  需要错落感时才用 smPhase 分段，但必须保证所有分量在同一 p 收尾。
+
+  【v17：淡入要比遮罩更快，正文必须被圆真实裁剪】
+  (1) 淡入加速：展开 opacity = k^0.6，收起 opacity = 1-k^0.55，
+      而遮罩仍用线性 k。实测每帧淡入领先圆 0.15~0.19，
+      观感是"界面先亮起来、圆随后铺满"。
+  (2) 正文不能直接放在 .search-bg 里 —— 那样只是整屏淡入淡出，
+      圆外文字照样可见，违背"文字只能显示在圆内"。
+      解法：真实圆形裁剪窗口 #searchClip
+        .search-clip{position:absolute;border-radius:50%;overflow:hidden}
+        .search-clip-inner{position:absolute}   ← 反向平移，抵消窗口位移
+      JS 在 smPlaceDisc 内逐帧同步：
+        直径 d = 2*R*s ；窗口 left = cx-r, top = cy-r ；
+        内层 transform = translate3d(r-cx, r-cy, 0)
+      关键：窗口必须用【真实盒子尺寸】表达半径，不能用 transform:scale ——
+      缩放会把里面的文字一起放大，文字就不是原尺寸了。
+      内层必须反向平移，否则内容随圆心移动整体偏移。
+      写成 (r, r) 是典型错误，正确的是 (r-cx, r-cy)。
+      这里用纯盒子裁剪（border-radius + overflow:hidden），
+      不是 clip-path —— clip-path 已两次确认在该 WebView 上绘制失效，绝不要用回去。
+  (3) 文字淡出快于圆收缩，保证圆还在收时圆内已无字，
+      避免文字贴在圆边缘被切一半。实测收起全程"圆外露字风险帧数 = 0"。
+
+  【v18：动画流畅度的三条硬规则 —— 卡顿几乎都源于违反它们】
+  (1) 逐帧路径上【绝不写 width/height/left/top】。
+      这四个属性会触发布局重算（reflow），16ms 一帧扛不住，表现就是卡。
+      只能写 transform 和 opacity（合成器处理，不重排不重绘）。
+      早期 v17 的裁剪窗口正是逐帧改 width/height/left/top —— 这就是卡顿根因。
+  (2) 裁剪窗口改用 transform 表达：
+        .search-clip  固定尺寸 2R×2R，用 translate(cx-R, cy-R) + scale(s)
+        .search-clip-inner  反向 translate + scale(1/s)
+      内层反算公式：窗口内坐标 x → 视口 tx + s*x，要求等于内容坐标 u，
+        故 x=(u-tx)/s → 内层 translate(-tx/s, -ty/s) scale(1/s)。
+      这样文字既不被放大，也与视口严格对齐。实测 s 取 0.2/0.5/0.8/1 时
+      视口映射恒为 (0, 196.5, 393)，完全还原。
+      s 极小时 1/s 会爆炸，故给 s 设下限 0.001（此时圆不足 1px，不可见，无影响）。
+  (3) 【不要逐帧读布局】：window.innerWidth / offsetWidth / getBoundingClientRect
+      都会强制同步布局，是另一个隐蔽卡顿源。
+      做法：元素引用缓存在 __smCache，视口尺寸只在动画开始时 smMeasure() 读一次，
+      动画过程中全部复用。写入前比对上次字符串，相同则不写。
+
+  【当前速度参数（v22）】
+    SM_DUR = 260ms（历次：520 → 380 → 260）。260 接近 Material 标准动效 200~250ms 的节奏。
+    smEaseSoft = p*(2-p)*0.10 + p*0.90（v22 收紧了尾部缓出系数 0.15→0.10）。
+    展开 opacity = k^0.38，收起 opacity = 1-k^0.36（遮罩仍用线性 k）。
+    实测展开：40ms 直径 255px / 顶栏 0.48；120ms 815px；240ms 1735px / 0.99；
+             约 240ms 完成。收起：240ms 内直径与正文都归零。
+    调整指引：
+      - 只想"更快"→ 改 SM_DUR（260 已相当快，200 会更利落，低于 180 会显突兀）；
+      - 想"起步更猛"→ 减小淡入指数（0.38→0.30）；
+      - 想"收尾更缓"→ 增大 smEaseSoft 里的 0.10。
+    重要：缩短 SM_DUR 只是改变时长，【不会降低单帧工作量】。
+    若设备上仍显慢，应继续优化单帧写入量或图层数，而不是一味缩短时长。
+
+  【v20：圆盘兼任三职 —— 视觉圆 / 裁剪窗口 / 正文容器（单层）】
+  用户指出本质："现在主要是遮罩负责控制搜索界面的是否可见，而并非重绘搜索界面"。
+  也就是：之前是「圆盘画色块 + 独立裁剪窗口控制正文可见性」两层结构，
+  每帧要合成两张全屏级图层，这才是卡顿的根源。
+  现行结构（务必保持）：
+    .search-mask                     定位层（z-index:5，低于 .home-top 的 8）
+      └ .search-mask-disc            圆盘：border-radius:50% + overflow:hidden
+          └ .search-disc-pad         偏移层：反向平移，把正文还原到视口坐标
+              └ .search-body         正文滚动容器
+  关键点：
+    (1) 圆盘【同时】是视觉圆、裁剪窗口、正文容器。圆长大多少，正文就露出多少，
+        圆形动画本身就是搜索界面的可见性来源，不存在"另画一层"。
+    (2) 圆盘尺寸用【真实 width/height/left/top】逐帧写，不用 transform:scale。
+        原因：scale 会把正文一起放大，必须再反向放大 1/s 抵消，
+        s≈0.01 时就是 100 倍，GPU 纹理爆炸会卡死（v19 教训）。
+    (3) 正文偏移 = translate(-left, -top)，即把圆盘坐标系还原成视口坐标系，
+        正文因此与视口严格对齐、文字永远 1:1 原尺寸。
+    (4) 每帧只碰 2 个元素（disc 尺寸 + pad 位移），实测：
+        直径 245→633→848→1093→1305→1582→1771→1791px 全程跟随，
+        正文偏移恒等于 (-left,-top)。
+    (5) 收起时直径与正文 opacity 同步衰减：1589→1349→1097→873→657→422→207→0，
+        "圆外露字风险帧数 = 0"，终态直径 0、偏移复位、遮罩隐藏。
+
+  【v24：换成"固定尺寸 + 纯 transform"实现（用户要求换实现方式）】
+  用户关键提示："只要动画，屏幕外的部分无需实时渲染"。
+  这才是性能问题的正解 —— 不是让每帧更省，而是根本不要渲染屏外部分。
+
+  (1) 【最重要】给遮罩容器加 overflow:hidden。
+      圆盘逻辑尺寸是屏幕对角线的正方形（约 1799×1799），但视口只有 393×851，
+      圆超出屏幕的部分永远看不到，浏览器却在为整张纹理做栅格化。
+      容器 inset:0 恰好等于视口，overflow:hidden 后栅格化范围被裁到视口：
+        1799² = 3,236,401 px²   →   393×851 = 334,443 px²
+      约减少 9.5 倍。注意它裁的是栅格化范围，不改变圆的形状（border-radius 仍生效）。
+
+  (2) 圆盘尺寸【全动画固定不变】，改用 transform 表达大小：
+        translate3d(cx, cy, 0) scale(R*s / (D/2))
+      尺寸一次算好、动画中不写 width/height/left/top —— 零 reflow。
+      之前每帧改 4 个布局属性能触发 4 次重排，是卡顿主力。
+
+  (3) 正文反向缩放 k=1/sc 必须设上限（SM_K_MAX=2.5）。
+      圆盘很小时 sc 也小，k 会飙到十几倍，浏览器要为正文生成"放大几十倍"的纹理
+      —— 这正是 v19 卡死的直接原因。限制后早期几帧文字略大，
+      但此时圆仅几十像素、根本看不清文字，观感无损。
+      实测正文放大从 6.87x 起步降到恒定 ≤2.5x。
+
+  (4) 圆盘 scale 与正文 scale 始终互为倒数（0.99535 × 1.00467 ≈ 1），
+      所以终态文字是 1:1 原尺寸、与视口严格对齐。
+
+  【v23：首次点击卡顿的三个来源与解法（别的动画也照此办）】
+  现象：页面加载后第一次点搜索键会僵一下，第二次就顺畅。
+  本质是"首次建层 + 首次栅格化 + 首帧被 JS 抢占"三件事挤在同一帧。
+  (1) 【大头】不要用 display:none 控制遮罩显隐。
+      display:none → block 会强制首次创建合成层并栅格化那个 1799px 大圆盘，
+      这一帧开销极大。第二次不卡就是层已被缓存。
+      改为常驻 + visibility 切换：
+        .search-mask{visibility:hidden}
+        .search-mask.show{visibility:visible;pointer-events:auto}
+      visibility:hidden 依然不接收触摸、不参与绘制，但图层保留。
+  (2) 合成层预热 smPreheat() ——【v26 重做，务必按此实现】
+      v23 初版只挂 requestIdleCallback(timeout:2500)，问题有二：
+        · timeout 最长 2.5s，用户若先点击就完全没预热到；
+        · 浏览器可能一直"不空闲"，回调干脆不执行。
+      现行 smSchedulePreheat() 用【多时机触发 + 只做一次】：
+        a) 首屏后的下一帧（双 rAF）—— 最早，覆盖绝大多数点击；
+        b) load 事件后 120ms —— 资源就绪，最接近真实可用状态；
+        c) requestIdleCallback(timeout:800) —— 空闲兜底；
+        d) setTimeout(600) —— 绝对兜底，不依赖任何事件。
+      靠 __smPreheated / __smPreheating 双标记保证只执行一次。
+      预热动作：把圆盘摆到"最终满屏状态"、opacity:0 可见一帧、强制 offsetWidth，
+      然后复位。
+      【两个必须遵守的细节】
+        · 必须用 opacity:0 隐藏，【不能】用 visibility:hidden ——
+          后者会让浏览器跳过栅格化，预热等于白做；
+        · 复位时必须传【搜索键圆心】而不是 (0,0)：
+          传 (0,0) 会让半径按"左上角到右下角"算成 1883px，
+          把预热好的 1799px 尺寸改掉，导致点击时又重建一次层（前功尽弃）。
+      复位用"rAF + setTimeout(150) 双兜底 + 幂等标记"，
+      避免 rAF 被节流时卡在"可见但透明"的中间态。
+      验证标准：预热前后直径必须保持同一数值（如 1799px），
+      展开时不应再触发尺寸重写。
+  (3) 首帧不要做重活：renderSearchHist() 会构建一批 DOM，
+      与动画启动同帧执行会抢走第一帧。推迟 40ms 到动画进行中再渲染，视觉无感。
+  (4) 【v25】进入搜索界面不要自动聚焦输入框。
+      openSearch() 里原本有 inp.focus()（延后到 SM_DUR*0.62 执行），
+      会造成一进界面就弹键盘。现已移除，理由有三：
+        ① 用户明确要求只先看到界面，需要输入时自己点；
+        ② 键盘弹出会缩小 visualViewport，圆的尺寸/圆心在播放途中被重算、动画变形；
+        ③ 键盘与圆形转场同时出现，观感杂乱。
+      用户点输入框时浏览器会自然唤起键盘，无需预先 focus。
+      若将来要恢复，务必延后到 SM_DUR 之后（等圆完全铺开），否则会打断动画。
+      另外确认输入框没有 autofocus 属性。
+
+  【v21：动画必须由 requestAnimationFrame 驱动（重要，别再改回去）】
+  连续多版都被反馈"慢/卡"，最终定位到驱动方式错了：
+  v13~v20 一直用 setTimeout(step,16) 推进动画。
+  为什么 setTimeout 会显得慢：
+    - 与屏幕刷新不同步，可能一帧内跑两次、也可能错过刷新；
+    - 每次都触发样式重算，帧间隔实际在 16~33ms 之间抖动；
+    - 主观上就是"忽快忽慢、整体偏慢"。
+  正确做法（现行实现）：
+    * 优先 window.requestAnimationFrame：与 60Hz 刷新同频，
+      且在重绘前调用，连续改样式被合并成一帧一次布局，天然流畅；
+    * 保留 setTimeout(16) 作为回退：rAF 在后台/被节流 WebView 里可能完全不触发，
+      只用 rAF 会停在第一帧。用 60ms 看门狗检测，超时则永久切到 timer 模式；
+    * 两者共用 Date.now() 时间基准，所以帧率变化不影响动画总时长（380ms 恒定）。
+  实测：rAF 模式 24 帧、最大帧间隔 19ms、无异常，
+        直径 266→528→776→1019→1247→1463→1685→1791px 平滑推进。
+  曾经因为"AI 浏览器工位后台 rAF 不触发"就弃用 rAF，这是误判：
+  用户是在前台交互，前台 rAF 完全正常。环境测得的现象不能直接当成产品结论。
+
+  【v19 两个必须记住的坑】
+  (1) 裁剪窗口【不能用 transform 缩放正文】。
+      曾把正文放进圆盘内部、用 scale(1/s) 反向抵消，想让文字保持原尺寸。
+      数学上没错，但 s 很小时（动画起步 s≈0.01）内层要放大 100 倍，
+      GPU 必须生成超大纹理，真机直接卡死 —— 这就是"还是卡"的根因。
+      正确做法：裁剪窗口用【真实盒子尺寸】（width/height/left/top）表达半径，
+      内层只做纯平移（-left,-top），文字永远是 1:1 原尺寸。
+      虽然改尺寸有 reflow，但只动一个元素，实测远优于缩放方案。
+      结论：transform 免重排的前提是"不放大内容"，一旦要放大几十倍就会反噬。
+  (2) 半径归零要判断 s 而不是 r=R*s。
+      s 会留浮点残值（如 0.034），此时 r 仍有 30px，裁剪窗口停在非零尺寸，
+      表现为"收起了但还留一个小圆斑"。
+      正确：if(s<=0.0001) 才置零；收尾调用也要传真实圆心
+      （传 (0,0) 会让圆心跳到左上角，且与应用缓存冲突）。
+  (3) 动画帧函数里【绝不能】写 try{}catch(e){} 空吞异常。
+      一旦 fn 抛错，每帧都抛、表现成"完全没动静"，而控制台一片安静，
+      会被误判为"参数没生效"。现行 smRunAnim 会把异常记到 window.__smDiag
+      并 console.error 一次，方便真机排查。
+
+  【其他必修项】
+    (1) .search-mask 不能设 overflow:hidden（圆盘远大于视口，会被裁成方块）。
+    (2) 输入框聚焦推迟到 SM_DUR*0.62，避免键盘弹起改变视口导致圆盘重算。
+    (3) 结果跳转用 closeSearch(true) 立即关闭，不等动画。
+    (4) closeSearch 用 __smBusy 防连点。
+    (5) 所有 opacity 写 inline style，不用类名组合触发（同步连加两个类只算一次样式）。
+
+  【验证方法】jsdom 装载 sm* 函数后：
+    - 采样 disc.style.transform 的 scale，须单调且中间值密集；
+    - 校验 R >= 四角最远距离（覆盖全屏）；
+    - 校验收起起始圆心 x 等于叉号中心 x。
+    实测：展开 scale 0.22→0.50→0.65→0.78→0.85→0.93→0.98→1，R=900 ≥ 需 895；
+          收起起始圆心 x=365.5（叉号），scale 0.76→…→0。
+
+8.9 【textContent vs innerHTML】菜单项 label 含 SVG 时，必须用 innerHTML 渲染。
+    showCtx() 里原本写的是 btn.textContent = it.label，
+    而 label 是 setIco('note',15) + ' 撰写动态' 拼出来的 HTML 字符串。
+    textContent 会把 <svg viewBox=...> 当成纯文本原样显示 ——
+    用户看到的就是"没有图标 + 一堆尖括号乱码"。
+    影响范围：所有走 showCtx 的菜单（加号新建菜单、表格右键菜单、图片菜单等），
+    它们全部使用 setIco(...)+文字 的 label 形式，所以是全局性 bug。
+    修复：改用 btn.innerHTML = it.label。
+    安全性：label 由内部代码生成，不含用户输入，无注入风险；
+    若将来 label 里要放动态/用户内容，必须先转义。
+    排查手法：菜单显示异常时，先看渲染语句是 textContent 还是 innerHTML，
+    再确认 label 来源是否含标签。
+
+8.10 多余的闭合标签（如 </svg></svg>）浏览器会静默容错，但属脏代码，应清理。
+    本文曾出现 8 处重复 </svg>，虽不影响渲染（解析器直接忽略），
+    但会干扰阅读与后续 diff。清理后需重新跑 node --check。
+
+■ 8. 已知的坑（历史血泪，务必避开）
+
+8.1 重复定义覆盖：同名函数在文件里出现两份，后一份会静默覆盖前一份。
+    （readerPageHTML 曾有两份，导致阅读器一直用旧的块结构。）
+    改完用 grep 数一下关键函数出现次数。
+8.2 整段切片替换（从 A 函数切到下一个注释）会误删中间的函数，
+    曾经把链接支撑代码整段删掉导致启动即 ReferenceError。
+    替换前后都要检查被删区间里有哪些函数。
+8.3 不要把 <div id="fsBody"> 从 HTML 里删掉；清空容器前先持有引用
+    （window.__fsBodyEl），否则编辑器打不开或白屏。
+8.4 删除函数前先 grep 调用点；删完 boot 流程里还调用就会整页白屏。
+8.5 自动认领无主作品会让切账号后作品“变成别人的”，已移除；
+    作品作者只认 uid。
+8.6 阅读器是横向分页，任何“定位到某块”的逻辑都必须先把分页器翻到那一页，
+    再在页内滚动；只调 scrollIntoView 会滚到屏幕外的竖排内容，表现为“没反应”。
+8.7 非平滑跳页要先关 scroll-snap 再设 scrollLeft，否则会被吸附回去。
+
+
+8.8 同名函数重复定义会让“看似已实现”的功能静默失效：
+    曾经 renderNotify() 存在两份（旧版纯列表 + 新版分页器），后一份覆盖前一份，
+    结果通知的二级栏目点得动、内容却永远不变（因为页面里根本没有 #notifyTrack）。
+    排查手法：grep -c "^function 函数名(" 逐一确认关键函数只有一份；
+    本次已删除重复的 renderNotify 与 notifyCard。
+
+■ 9. 超链接系统（暂缓总结 —— 尚有 bug）
+
+    - 用户明确要求：本次总结先不写超链接部分。
+    - 当前状态：编辑界面点击链接可跳转；预览（阅读器）界面点击链接仍无反应，
+      正在排查（容器级捕获监听 + previewLinkGo 先切模块再定位）。
+    - 因此：不要基于本文件或旧版本对链接逻辑下结论；改链接前先看现场代码
+      （navigateLink / previewLinkGo / bindReaderTap / revealBlockEl / readerReveal）
+      并向用户确认现象，再动手。
+
+
+■ 11. 用户暗水印覆盖层（实验功能，2026-10-31 起）
+
+  目的：不是防截图（APK 已用 FLAG_SECURE 挡系统截图/录屏），而是防“手机翻拍”
+        外流——拍出来的照片上带着当前登录用户的身份信息，便于追责。
+
+  物理前提（必须理解，否则会误以为做不到）：
+  - 屏幕只发光，相机只拍光。像素之间若没有亮度差，翻拍同样拍不到，
+    所以“屏幕完全看不见”与“翻拍能看见”互斥。
+  - 唯一可行区间是“肉眼几乎不可见，翻拍后靠对比度拉伸可读”的窄带，
+    幅度通常要 2%~6% 不透明度；低于 1.5% 基本会被相机噪声与 JPEG 吃掉。
+
+  当前实现（平衡档 3%）：
+  - DOM：<div id="wmLayer"> 固定定位、left/top:-25%、宽高 150%、rotate(-20deg)、
+    z-index 99999、pointer-events:none、user-select:none、contain:strict。
+  - 内容：`昵称 · UID前8位 · 年-月-日`，按屏宽/屏高铺满行与列
+    （每行 flex + gap 52px，行距 44px），静态渲染，零动画零帧开销。
+  - 透明度：CSS opacity:.03（常量 WM_OPACITY，改这一个值即可调档：
+    1.5% 隐蔽 / 3% 平衡 / 6% 明显）。
+  - 颜色：浅色模式 #0d1520，深色模式 #ffffff（body.dark 覆盖），
+    保证两种主题下都是“比背景略深/略亮”的微弱差异。
+  - 刷新时机：启动时 updateWatermark()、进入「我的」页时（覆盖登录/退出/改名后）、
+    窗口 resize 防抖 300ms。
+  - 调档建议：先用 3% 拍一张真机照片，在相册里把“对比度”拉高看能否读出；
+    读得出再往下压到 2%，读不出就升到 4%~6%。
+
+
+■ 12. 图片盲水印（DCT 中频 QIM，无原图可提取）
+
+  目标：创作者插入的图片自动带作者指纹，图片外流后管理员可在本应用内反查是谁导出的。
+
+  算法（纯 JS，无依赖）：
+  - 亮度 Y = 0.299R+0.587G+0.114B，减 128 后按 8×8 分块；
+  - 每块做 2D-DCT（正交归一，WM_COS 预计算 8×8 基矩阵，wmDct8 / wmIdct8）；
+  - 在 (u=2,v=3) 与 (u=3,v=2) 两个中频系数上做 QIM：
+      d = c1 - c2，目标 d = ±WM_DELTA（bit=1 取 +13，bit=0 取 -13），
+      delta=(target-d)/2，c1+=delta、c2-=delta；
+  - IDCT 回像素，把 Y 的增量平均加到 R/G/B（保色相），clamp 0..255；
+  - 全图按块序号循环重复 128bit 载荷，提取时逐位多数表决。
+
+  载荷 128bit 布局：
+    8bit  magic(0xA5) | 32bit FNV-1a(作者 UID) | 24bit FNV-1a(作品 id)>>8
+    | 24bit 秒数（自 2020-01-01）| 16bit 校验和（前 88 位加权）| 补 0
+  反查时不存明文：把本机账号表 / 世界注册表逐个算 FNV-1a 与哈希比对，
+  命中即显示用户名与世界名，因此不需要服务器、不需要数据库。
+
+  插入链路（handleFile）：
+  - 仅图片（GIF 动图跳过，重编码会丢帧）；
+  - 等比缩到最长边 1280（同时控制 localStorage 体积）；
+  - 白底填色 → drawImage → wmEmbedCanvas → toDataURL('image/jpeg',0.9)；
+  - 块记录 file.wm=true，卡片上显示「🔒 水印」。
+
+  解析入口（管理员）：
+  - 「我的 → 三条杠 → 账号与设置」列表里多一项「🔍 水印检测」（仅 isAdmin() 可见）；
+  - 选图 → 画布读像素 → wmExtractCanvas（同样 8×8 DCT 读系数差、多数表决）
+    → wmDecodeBits（校验 magic 与校验和）→ wmResolve（哈希反查账号/作品）
+    → 显示 作者 / 作品 / 时间 / 校验是否通过 / 置信度 / 采样块数。
+
+  已知边界：
+  - 抗 JPEG 重压缩、缩放、轻度裁剪；强旋转、大面积遮挡会失败；
+  - 会重编码，PNG 透明通道被白底取代（动图跳过）；
+  - 提取器只在本应用内有效（同源），外部工具无法解析；
+  - WM_DELTA 越大越稳但越可能看出块状痕迹，13 是当前折中值；
+  - 视频不做逐帧盲水印（手机端重编码不现实），后续用播放层明文+封面帧方案。
+
+■ 10. 补充记录（用户后续追加区）
+
+【2026-11-24 v30 —— 预览界面封面统一 16:9】
+  用户要求：作品预览界面的图片也是 16:9。
+  原状：.view-content .pv-hero 有封面时内联 height:200px，
+        无封面占位块 height:140px，比例分别是约 1.82 / 2.61（393 屏），
+        不仅和卡片封面不一致，有/无封面之间高度还会跳。
+  改动：
+  1) .pv-hero 改用 aspect-ratio:16/9 + height:auto + overflow:hidden，
+     并清掉三处模板里的内联 height:200px。
+  2) 占位块 .pv-ph / .pv-ph-char 同步 16:9，保证有无封面时高度一致。
+  实测：360→186.8px / 393→205.3px / 414→217.1px / 430→226.1px，比例恒 1.78。
+  验证：图片型、占位型、人物占位型三种状态计算样式全部 16:9。
+  补充进 6.5 节。
+  当前 md5 8ca6d69142619db87ae0d643012bf996
+
+【2026-11-24 v29 —— 主页作品卡片封面改为 16:9】
+  用户问卡片图片预览比例，确认后要求改为 16:9。
+  原状：.disc-cover 固定 height:92px，比例随屏宽在 1.74~2.12 之间浮动。
+  改动：aspect-ratio:16/9; height:auto; overflow:hidden。
+  各屏宽实测高度：360→90.0px，393→99.3px，414→105.2px，430→109.7px，
+  比例恒为 1.78:1。
+  附注：封面用 background-size:cover 实现，改比例只重裁切不变形；
+        coverFly 用 getBoundingClientRect 动态取值，无需同步修改。
+  沉淀为新增的 6.5 节。
+  当前 md5 见文件末尾
+
+【2026-11-24 v28 —— 阅读界面顶栏高度与主界面统一】
+  用户要求：进入世界观/人物/故事界面的顶栏，改成和主界面一样高度。
+  现状：这三个界面共用 .reader-view > .reader-top，
+        原来靠 padding:12px 14px 撑高，没有固定高度，与主界面 52px 不一致。
+  改动：.reader-top 改为 height/min-height:var(--tb-h,52px)，padding:0 14px，
+        上下内距归零、内容 flex 垂直居中（与 .search-head 同一套做法）。
+  验证：--tb-h=52px；.reader-top 计算高度 52px、.search-head 52px、
+        homeTopHeight(feed/notify/discover)=52px，四处一致；
+        内部最高元素 36px（返回键），52px 栏内不被挤压。
+  说明：.reader-tabs 是顶栏下方的模块标签栏，与主界面 .ht-tabs 对应，不属顶栏，未改。
+  当前 md5 见文件末尾
+
+【2026-11-24 v27 —— 修复加号菜单图标缺失与乱码】
+  用户反馈：加号菜单里没有 SVG 图标，且有一堆乱码。
+  根因：showCtx() 用 btn.textContent = it.label 渲染，
+        而 label 是 setIco(...)+' 文字' 拼出的 HTML（含 <svg>）。
+        textContent 把 HTML 当纯文本，于是图标消失、尖括号原样显示成乱码。
+        该问题影响所有走 showCtx 的菜单，不只加号菜单。
+  修复：
+  1) btn.textContent → btn.innerHTML。
+  2) 顺手清理 8 处多余的 </svg></svg>（浏览器容错但属脏代码）。
+  验证：模拟加号菜单 5 个条目，全部 svg=✓、文字干净无乱码：
+        撰写动态 / 创建世界观 / 创建人物 / 创建故事 / 继续编辑当前世界观。
+  沉淀为 8.9 / 8.10 两条坑位。
+  当前 md5 见文件末尾
+
+【2026-11-24 v26 —— 预热失效修复：多时机触发 + 尺寸一致性】
+  用户反馈：首次动画还是卡，需要预热。
+  排查发现 v23 的预热几乎不可能生效：
+    requestIdleCallback 的 timeout 是 2500ms，用户若在 2.5s 内点击就完全没用；
+    且浏览器不一定进入空闲态，回调可能永不执行。
+  修复：
+  1) 新增 smSchedulePreheat()：四个时机各触发一次（首屏后双rAF / load后120ms /
+     idle兜底800ms / 绝对兜底600ms），__smPreheated 标记保证只做一次。
+  2) 修掉复位时的尺寸 bug：原来 smPlaceDisc(0,0,0) 用左上角当圆心，
+     半径按左上到右下算成 1883px，把预热好的 1799px 尺寸改掉，
+     点击时又要重建层 —— 等于白预热。改为传搜索键圆心。
+  验证：预热中 可见性=visible 透明度=0 直径=1799px；
+        复位后 直径仍为 1799px（未被改写）、已预热=true；
+        展开后直径仍 1799px，确认没有重建尺寸。
+  快照：edit-world-warm-*.html
+  当前 md5 见文件末尾
+
+【2026-11-24 v25 —— 进入搜索界面不自动弹键盘】
+  用户要求：不要进搜索界面就弹出键盘。
+  改动：删除 openSearch() 中延后执行的 inp.focus()（原本在 SM_DUR*0.62 时聚焦），
+        改为保留注释说明，便于将来需要时恢复（须延后到 SM_DUR 之后）。
+  附带确认：
+    - 输入框无 autofocus 属性；
+    - openSearch 内已无未注释的 focus 调用；
+    - 其余 focus 调用（模块名弹窗等）与搜索无关，未动。
+  好处：键盘不再在转场途中弹出，避免 visualViewport 变化导致圆的尺寸被重算、动画变形。
+  当前 md5 见文件末尾
+
+【2026-11-24 v24 —— 换实现：固定尺寸 + 纯 transform + 只渲染屏内】
+  用户要求换一种实现方式，并指出"只要动画，屏幕外部分无需实时渲染"。
+  这直接点出了性能正解：不必让每帧更省，而要不渲染看不见的部分。
+  改动：
+  1) .search-mask 加 overflow:hidden —— 栅格化范围从 1799² 裁到视口,
+     纹理开销约减少 9.5 倍。这是本轮最大的性能改善。
+  2) 圆盘尺寸全动画固定（一次算好），改用 transform:translate+scale 表达，
+     彻底消除每帧改 width/height/left/top 造成的 reflow。
+  3) 正文反向缩放加 SM_K_MAX=2.5 上限，实测起步放大从 6.87x 降到 2.5x。
+  实测：圆盘scale 0.145→0.995 平滑推进，正文scale 与圆盘互为倒数，
+        尺寸全程固定 1799px（零重排），终态文字 1:1。
+  快照：edit-world-lightweight-*.html
+  当前 md5 11411813e42e93bcfebb6cc852b53662
+
+【2026-11-24 v23 —— 消除首次点击卡顿】
+  用户反馈：加载完网页第一次点按钮卡，第二次不卡。
+  诊断：典型"首次合成"问题 —— 第一次栅格化 1799px 圆盘 + 首帧被 JS 抢占。
+  修复：
+  1) .search-mask 从 display:none/block 改为常驻 + visibility:hidden/visible，
+     图层在页面加载时就建好，首次点击只剩改尺寸。
+  2) 新增 smPreheat()：首屏后用 requestIdleCallback 把圆盘按满屏尺寸
+     以 opacity:0 预热一帧（不能用 visibility:hidden，会跳过栅格化），
+     然后幂等复位（rAF + setTimeout 双兜底）。
+  3) renderSearchHist() 从同步改为延迟 40ms，避免抢占动画首帧。
+  验证：预热后立即 可见性=visible 透明度=0 直径=1791px；
+        200ms 后 恢复 CSS 视觉、直径 0px；
+        随后展开/收起完全正常，无残留。
+  当前 md5 见文件末尾
+
+【2026-11-24 v22 —— 再次提速：380→260ms】
+  用户要求动画速率再快一些。
+  改动：
+  1) SM_DUR 380 → 260ms。
+  2) smEaseSoft 尾部缓出系数 0.15 → 0.10（起步更早到位）。
+  3) 淡入指数：展开 0.42→0.38，收起 0.40→0.36。
+  实测：展开 40ms 直径 255px/顶栏 0.48，240ms 直径 1735px/顶栏 0.99，约 240ms 完成；
+        收起 240ms 内直径与正文 opacity 同步归零，无残留。
+  快照：edit-world-faster-*.html
+
+【2026-11-24 v21 —— 驱动改为 rAF 优先（"慢"的真正原因）】
+  用户连续反馈"还是慢"。
+  根因：v13 起动画一直用 setTimeout(step,16) 驱动，与刷新不同步、帧间隔抖动，
+        主观就是慢。此前弃用 rAF 的依据是"AI 浏览器工位后台 rAF 不触发" ——
+        但用户是前台交互，不能把后台环境的现象当结论。
+  修复：
+  1) smRunAnim 改为 rAF 优先，setTimeout(16) 作为看门狗回退
+     （60ms 内 rAF 未回调则永久切 timer 模式，两者共用同一时间基准）。
+  2) smStopAnim 同时清理 rAF id 与两个定时器，避免叠加运行。
+  3) 新增 window.perfProbe()：真机控制台可直接跑的性探针，
+     输出驱动方式/总帧数/平均帧间隔/最大帧间隔/评价。
+  实测：rAF 模式 24 帧、最大间隔 19ms、无异常；
+        直径 266→1791px 平滑推进。
+  当前 md5 79fcde457f0892e2cd0078978a3fffd8
+
+【2026-11-24 v20 —— 遮罩与搜索界面合并为单层】
+  用户指出：遮罩只是控制搜索界面的可见性，而不是让搜索界面重绘。
+  这说中了前几版的结构问题：圆盘画色块、独立裁剪窗口裁正文，两层大图每帧合成。
+  重构：
+  1) DOM 合并为 disc > pad > body：
+     圆盘 border-radius:50% + overflow:hidden 直接裁正文，
+     圆盘自己就是搜索界面的容器与可见性来源。
+  2) 圆盘改用真实尺寸驱动（width/height/left/top），放弃 transform:scale；
+     正文用 translate(-left,-top) 还原到视口坐标，文字保持 1:1 原尺寸，
+     彻底避免 v19 的 1/s 缩放纹理爆炸。
+  3) 删除独立的 .search-clip / .search-clip-inner / .search-bg 及其 JS 引用。
+  验证：DOM 断言 body 是 disc 后代、且旧层不存在；
+        展开直径 245→1791px、正文偏移恒为 (-left,-top)；
+        收起直径 1589→0、正文 opacity 同步归零、圆外露字风险 0。
+  性能：每帧只写 2 个元素（disc 尺寸 + pad transform），单层合成。
+  快照：edit-world-onelayer-*.html
+  当前 md5 d3021ddf48fc928c3aac39764358bfc3
+
+【2026-11-24 v19 —— 提速 + 排查"还是卡 / 速度没变"】
+  用户反馈：还是卡；速度好像没变。
+  排查：
+  1) 先核对用户打开的是不是最新文件 —— Download/dsh/edit-world.html 仍是旧版
+     （md5 8ba5270e），最新在 Word Edit/ 子目录（db319473→eae0225c）。
+     用户确认打开的是 Word Edit 下那一份，故排除"看错文件"。
+  2) 发现 v18 的帧函数被 try{fn()}catch(e){} 静默吞异常 —— 若真机抛错，
+     表现就是"完全没动画"且控制台无提示。已改为记录到 window.__smDiag 并打印。
+  3) 找到"卡"的真因：v18 把正文放进圆盘内部用 scale(1/s) 反向抵消，
+     s≈0.01 时内层要放大 100 倍，GPU 生成超大纹理 → 卡死。
+     改为真实尺寸裁剪窗口 + 纯平移内层。
+  修复：
+  1) SM_DUR 520→380ms。
+  2) 裁剪窗口回到尺寸驱动（width/height/left/top），内层只平移不缩放。
+     实测展开窗口 224→658→877→1121→1345→1561→1754→1791px；
+     内层平移 (548,869) 严格等于 (-left,-top)。
+  3) 归零判断改用 s<=0.0001，修掉"收起后残留 61px 小圆斑"；
+     收尾 smPlaceDisc 传真实圆心而非 (0,0)。
+  验证：两轮开合循环后 窗口=0px、圆=0、顶栏=0、正文=0、遮罩与背景均隐藏；
+        展开 48ms 圆0.125/顶栏0.42，336ms 圆0.98/顶栏0.99。
+  快照：edit-world-diag-20261124-*.html
+  当前 md5 eae0225c620b39d2ef05a714ceeb903e
+
+【2026-11-24 v18 —— 淡入再提速 + 消除卡顿】
+  用户要求：速度再快一点，且动画看着还有点小卡。
+  卡顿根因（三处叠加）：
+  1) 裁剪窗口每帧写 width/height/left/top → 每帧 reflow，是卡顿主因；
+  2) 每帧调用 getElementById、读 window.innerWidth → 强制同步布局；
+  3) 相同值重复赋样式，仍会触发样式失效检查。
+  修复：
+  1) 裁剪窗口改为 transform 方案：固定 2R 尺寸 + translate + scale(s)，
+     内层 translate(-tx/s,-ty/s) scale(1/s) 反向抵消，文字保持原尺寸并与视口对齐。
+     逐帧路径上只写 3 个 transform，零 reflow。
+  2) 元素引用缓存进 __smCache，视口尺寸仅 smMeasure() 读一次；
+     写入前比对上次字符串，相同跳过。
+  3) 淡入提速：展开 k^0.6→k^0.42，收起 1-k^0.55→1-k^0.40。
+     实测领先量 0.15~0.19 → 0.26~0.31。
+  验证：几何 —— 窗口 scale 与圆 scale 严格相等；
+        数学 —— s=0.2/0.5/0.8/1 时内容视口映射恒为 (0,196.5,393)，无偏移无缩放；
+        速度 —— t=55ms 圆0.079/顶栏0.34，领先 0.26。
+  快照：edit-world-perf-20261124-193638-c5ec2b.html
+
+【2026-11-24 v17 —— 淡入加速 + 正文限制在圆内】
+  用户要求：
+  1) 淡入淡出速度再快一点；
+  2) 点叉收起时，遮罩没盖住的部分文字也要强行隐藏，文字只能显示在圆内。
+  实现：
+  1) 淡入/淡出改为非线性提前完成：展开 opacity=k^0.6，收起 opacity=1-k^0.55，
+     而遮罩仍用线性 k。实测每帧淡入领先圆 0.15~0.19，界面先亮、圆随后铺满。
+  2) 新增真实圆形裁剪窗口 #searchClip > #searchClipInner > #searchBody：
+     border-radius:50% + overflow:hidden 做纯盒子裁剪（不用 clip-path，已确认失效）。
+     逐帧同步：直径=2Rs，left=cx-r，top=cy-r，
+     内层 translate3d(r-cx, r-cy, 0) 抵消位移、保持内容与视口对齐。
+     必须用真实尺寸而非 transform:scale，否则文字会被一起放大。
+  3) 文字淡出快于圆收缩，确保圆内先无字，避免文字被圆边缘切一半。
+  验证：展开 圆/淡入 = 0.08/0.23 → … → 1/1；裁剪窗口 150→1791px 全程跟随；
+        收起全程"圆外露字风险帧数 = 0"，终态窗口 0px、文字 opacity 0。
+  快照：edit-world-clip-20261124-193330-64b7a6.html
+
+【2026-11-24 v16 —— 淡入淡出与遮罩并行、同时收尾】
+  用户要求：淡入淡出要和遮罩动画并行进行，淡入结束即遮罩动画结束；
+           反馈现状是"淡入淡出明显晚于遮罩播放完毕"。
+  病根（量化后才看清）：v15 圆用强 ease-out（1-(1-p)^2.4），p=0.6 就到 0.889，
+  312ms 视觉上已铺满；而正文淡入区间是 p∈[0.58,0.92]，478ms 才结束 → 错位 166ms。
+  修复：
+  1) 新增 smEaseSoft(p)=p*(2-p)*0.15+p*0.85，近似匀速仅尾部缓出，
+     避免"前 60% 时间冲到底、后 40% 时间没变化"。
+  2) 展开：圆 scale、顶栏 opacity、正文 opacity 全部等于同一个 k，共用进度；
+     去掉 v15 的分段区间（0.45→0.78 / 0.58→0.92）。
+  3) 收起：圆 scale 与淡出都用 1-k，同时开始同时归零；
+     去掉了"前 40% 先淡出、之后只剩圆在收"的分段。
+  4) 正文 opacity 不再乘 0.98，否则 p=1 只到 0.98 又需要收尾补，主观上又是一次延迟。
+  验证：每 55ms 采样，展开 圆/顶栏/正文 = 0.10→0.24→0.36→0.48→0.60→0.71→0.80→0.91→1，
+        三者最大偏差 0.00；收起 = 0.88→0.80→0.67→0.54→0.42→0.32→0.24→0.13→0.03→0。
+  快照：edit-world-parallel-20261124-193135-c4c7d5.html
+
+【2026-11-24 v15 —— 修正覆盖不全 + 遮罩层级 + 圆心（第三次返工）】
+  用户反馈与要求：
+  1) 圆形显然没有覆盖整个屏幕，要求"确保覆盖到整个界面之后再停止动画"；
+  2) 遮罩要在搜索顶栏下面、同时在主页顶栏下面；
+  3) 点搜索时圆心是搜索键，点叉时圆心是叉号。
+  修复：
+  1) 【覆盖不全的根因】圆盘直径错算成"屏幕对角线"。圆心在右上角搜索键上，
+     到左下角需 895px，而对角线只给 937px 直径（半径 468），实际只盖一半。
+     改为 R = 四角最远距离，D = 2R + 8；实测直径 1799 才够。
+     并给展开收尾加 scale=1 强制补足，防止节流导致提前收尾。
+  2) 【层级】遮罩与正文从 body 移入 .home-view 内部：
+     若留 body 层，低于 900 会被主页不透明整层盖住（不可见），
+     高于 900 又会盖住主页顶栏（违反要求）。移入后 z-index 5/6 < 顶栏 8，正确。
+  3) 【圆心】收起时把换心动作提到动画开始前（此时 scale 仍为 1，换心不可见），
+     避免以前放在逐帧回调里、第一帧圆已不满屏导致圆心跳变被看到。
+  验证：jsdom 断言 DOM 归属、层叠 5/6 < 8、搜索顶栏 950 > 主页 900；
+        scale 展开 0.22→1 且 R=900≥895；收起起始圆心 x=365.5（叉号）。
+  快照：edit-world-cover-fix-20261124-194*.html
+        当前 md5（见文件末尾校验）
+
+【2026-11-24 v14 —— 搜索界面拆三层 + 圆盘缩放（二次修复"仍只有淡入淡出"）】
+  用户反馈：v13 后仍然只能看见淡入淡出，没有圆形扩散；并明确给出了层级要求。
+  用户指定的层级（已照做）：
+    主页非顶栏区域(最低) < 搜索键圆形遮罩 < 搜索顶栏(最高)；
+    遮罩盖住的区域变成搜索界面样式，顶栏直接淡入淡出替换主页顶部栏。
+  重构内容：
+  1) DOM 拆成三个 body 直接子节点： .search-mask(圆盘) / .search-bg(正文) /
+     .search-head(顶栏 z-index:950)。顶栏不再是遮罩下的子元素。
+  2) 圆形实现从 clip-path 改为「真实圆盘 + transform:scale」。
+     这是第三次尝试，前两次（CSS transition 版、JS 逐帧写 clip-path 版）均失败，
+     判定为 WebView 对合成层 clip-path 绘制失效。
+  3) 圆盘尺寸 = 屏幕对角线+8px，left/top 定圆心 + 负 margin 居中，
+     transform-origin:center center，逐帧只写 transform（尺寸缓存，避免重排）。
+  4) 顶栏淡入区间 p∈[0.45,0.78]，正文 p∈[0.58,0.92]，实现"先长圆后出顶栏"。
+  5) 修掉 .search-mask 上的 overflow:hidden（会把大圆盘裁成方块）。
+  验证：jsdom 采样 scale 与顶栏 opacity 均有完整中间值；
+        层级 900 < 910/911 < 950 且顶栏与遮罩为兄弟节点，均已断言通过。
+  快照：edit-world-search-split-20261124-192142-a5b101.html
+        当前 md5 fd62a8a1688f8a44f9c13869d6f67965
+
+【2026-11-24 v13 —— 修"看不出圆形放大缩小"（v12 交付失败复盘）】
+  现象：用户反馈点搜索键/叉号时，完全没有圆形扩散收缩，只是内容一次性进出。
+  排查过程（记录方法，避免重犯）：
+  1) 先用 AI 浏览器（L2 原生 WebView）做真机验证，发现该工位 rAF 全程不触发、
+     setInterval 被拉长到 1000ms 级 —— 说明"靠计时器采样 + rAF 驱动"的路子在
+     后台环境里根本测不出来，也间接证明了 rAF 不可依赖。
+  2) 隔离实验暴露三类问题（见 7.7 v13 修正段）：clip-path 过渡不插值、
+     双 rAF 不启动、类名同步连加导致 opacity 恒为 1。
+  3) 最终改为 JS 逐帧驱动（setTimeout 16ms + inline style），
+     用 jsdom 采样验证：
+        展开 215→357→541→643→742→824→867→891→898
+        收起 692→500→348→225→135→71→28→11→0
+     单调、有中间值 → 动画真实生效。
+  顺带修复：
+  - 重写时误删 smResetContent 导致 4 处调用悬空（ReferenceError），已补回；
+  - smClearTimer 重命名为 smStopAnim 后，closeSearch 的立即关闭分支仍引用旧名，已修；
+  - CSS 的 .search-mask-fill.anim 改为 transition:none，避免与逐帧写值打架。
+  教训（写入 7.7，务必遵守）：
+    * 单文件 App 里凡是有"进度感"的动画，一律用 JS 逐帧 + inline style，
+      不要依赖 CSS transition 承担关键视觉，更不要把启动挂到 requestAnimationFrame；
+    * 改完动画必须采样验证"是否存在中间值"，只有两端值 = 没动画。
+  快照：edit-world-search-mask-20261124-185659-239c22.html（改前）
+       当前 md5 a5b101422f79b17939edfdd217ecfd28
+
+【2026-11-24 v12 —— 搜索页圆形遮罩转场（展开/收起）】
+  需求：点搜索键时从该键位置长出圆形遮罩铺满全屏，遮罩之后是搜索界面，
+        上方模块栏以淡入淡出变成搜索框；点叉号时遮罩朝叉号方向圆形收回，
+        收完后回到进入搜索前的原板块内容。
+  实现（edit-world.html）：
+  1) 新增 #searchMask > .search-mask-fill，z-index 910（介于主页 900 与搜索页 940）；
+     用 clip-path:circle(R at cx cy) 做圆形裁剪，绝对像素、圆心可精确落在按钮中心。
+  2) smExpand()：以 #discTopSearch 中心为圆心，半径由 0 过渡到
+     smFullRadius()（圆心到四角最远距离 +2），双 rAF 后启动过渡，340ms 收尾。
+  3) smCollapse()：先加 .closing 让内容淡出；再瞬时把圆心换到 .sh-cancel 中心、
+     半径写满 R（满圆换心，视觉无跳变）；下一帧带过渡收缩到 0。
+     因两键间距 42px 远小于 R≈905px，换心完全无缝，同时满足"朝叉号方向收回"。
+  4) 内容分层淡入：.search-head 延迟 .12s、.search-body 延迟 .16s；
+     动画期间 .search-view 与 .search-body 背景透明，让下层圆可见。
+  5) 自动聚焦 120ms→260ms；结果跳转的 6 处改用 closeSearch(true) 立即关闭。
+  验证：node --check 通过；jsdom 串行状态机测试 5 个阶段（初始/展开中/展开完成/
+        收起中/收起完成）类名与 clip-path 全部符合预期；
+        几何测试确认 R 覆盖四角、满圆换心前提成立。
+        快照 edit-world-search-mask-20261124-185659-239c22.html。
+  沉淀规范：见新增第 7.7 节（含"不要用 transform:scale"与四条必修配合项）。
+
+【2026-11-24 v11 —— 搜索页图标键与主页圆钮键逐像素对齐】
+  需求：搜索栏的「搜索按钮」位置要和主页的「搜索按钮」一致；
+        搜索界面的「叉按钮」位置要和主界面的「筛选排序按钮」一致。
+  基准测量（主页 .disc-top-mask，右内距 10 / 间距 8 / 按钮 34）：
+    排序键中心距右边缘 27px，搜索键中心距右边缘 69px。
+  改动（edit-world.html）：
+  1) :root 新增 --sbtn-inset:10px / --sbtn-sz:34px / --sbtn-gap:8px，
+     主页 .disc-top-mask 与 .disc-top-btn 改用这三个变量。
+  2) 搜索页 .search-head 的 padding 改为 0 var(--sbtn-inset) 0 14px，
+     gap 改为 var(--sbtn-gap)：原来右边距 14px 比主页的 10px 多 4px，
+     是叉号位置偏移的直接原因。
+  3) .sh-cancel：宽高改为 var(--sbtn-sz)，flex:0 0 var(--sbtn-sz) 保底，
+     margin:0 → 中心距右 10+17=27px，与排序键重合。
+  4) .sh-go：宽高改为 calc(var(--sbtn-sz) - 2px)=32px，margin 由 3px 3px 3px 0
+     归零 → 中心距右 10+34+8+1(胶囊边框)+16=69px，与主页搜索键重合。
+  验证：jsdom 实测两者中心距右边缘分别为 27/27 与 69/69，栏高仍 52px；
+        node --check 通过；快照 edit-world-searchtop-align-20261124-122840-c8ca48.html。
+  沉淀规范：见新增第 7.6 节（含"放大镜为什么要小 2px"的推导与两个坑位）。
+
+【2026-11-24 v10 —— 搜索页顶栏与主页模块栏顶栏等高】
+  需求：全局搜索界面顶栏高度，要与主页上方模块栏顶栏保持一致。
+  改动（edit-world.html）：
+  1) :root 新增 --tb-h:52px 作为顶栏高度唯一真源。
+  2) .search-head 由「padding 撑高」改为固定 height/min-height:
+     var(--tb-h,52px)，上下 padding 归零、只留 0 14px；
+     原先带 padding-top:calc(12px + env(safe-area-inset-top))，
+     实测约 75px，明显高于主页的 52px，且多吃了安全区。
+  3) .search-box input 的 padding 由 15px 0 收到 9px 0 并加 line-height:20px，
+     使胶囊内高 38px，在 52px 栏内居中且不被挤压。
+  4) homeTopHeight(kind) 改为读取 --tb-h（读不到回落 52），不再硬编码；
+     #homeFeed/#homeNotify/#homeDiscover 的 padding-top 改用 var(--tb-h,52px)。
+  验证：jsdom 实测 search-head 计算高度 52px，与 homeTopHeight 返回值一致；
+        node --check 通过；快照 edit-world-searchtop-20261124-122256-8ba527.html。
+  沉淀规范：见新增第 7.5 节。
+
+【2026-11-24 v9 —— 项目落地 Word Edit 目录 + 提示词规则确认】
+  1) 项目整体搬迁到 /storage/emulated/0/Download/dsh/Word Edit/，
+     编辑世界观主文件、289 个历史版本、ew-cloud 服务端与数据目录、
+     安卓壳工程（含已构建 apk）、项目提示词、部署包归档全部收进该目录，
+     目录内新增 README.md 作为结构索引。
+  2) 第 1.2 节权威副本链改版：Word Edit/edit-world.html 成为唯一权威源；
+     旧三处副本（home、incoming、Download/dsh 根）冻结为备份，不再同步、不再反向覆盖。
+  3) 用户明确约定（长期生效）：
+     - 以后对话都围绕 Word Edit 项目 + 本提示词家族进行。
+     - 本目录的提示词文档「只许迭代、不许删除」：每次改动另存新版本号，
+       同步更新 世界观项目提示词_最新.txt，历史版本永久保留。
+     - 只有当改动本身值得沉淀成规范/坑位时才写入提示词（新增章节或追加本章），
+       不为凑数而记录。
+  4) 记录一处历史事实：用户所说的「Download 里的世界观总结文件夹」，
+     实际路径为 Download/dsh/世界观项目总结（Download 根目录下无同名文件夹）。
+
+【2026-10-31 v1】
+  - 建立本文件。明确：动手前先读；历史版本永不删除；本次不写超链接。
+  - 记录一级/二级/三级菜单规范、左右滑动分页、模块高亮指示器、块统一结构、
+    存储键、主题系统、历史坑位清单。
+
+================================================================
+
+【2026-10-31 v2】
+  - 新增 3.6：二级栏目（动态分区 / 通知分区）横向滑动分页，
+    滑到尽头后链式带动一级栏目；1:1 跟手、0.16W 翻页阈值、
+    chain 模式写 #homeBody.scrollLeft，__homeChaining 防止重绘打断。
+  - 新增 4.7：顶部栏目的下划线指示器 .ht-ind，
+    与模块高亮同一套逻辑：首次不动画、点击滑动、
+    滑动中宽度/位置双插值、保持可视范围；标题栏去掉下边缘描边。
+  - 分页内容一次性全部渲染，滑动只改 transform。
+
+【2026-10-31 v8 —— 图片盲水印 v2（双身份）】
+  1) 算法改为 4×4 分块 DCT-QIM（块 4×4），系数对 (1,2) 与 (2,1)，
+     量化步长 WM_DELTA=12；块按 WM_STRIDE=97 打散到 384 位槽位，
+     提取时逐位多数表决并给出置信度。
+  2) 载荷 384bit 布局：
+       0..7      magic 0xA5
+       8..15     版本 2
+       16..159   作者 UID 全名（24 字符 × 6bit）
+       160..303  观看者 UID 全名（24 字符 × 6bit）
+       304..335  作者时间（自 2020-01-01 的秒数）
+       336..367  观看时间（同上）
+       368..383  加权校验和
+     字符表：0..35 = 0-9a-z，36 = '-'，38..63 = 'A'-'Z'
+     （保留大小写，因为 UID 以大写 U 开头）。
+  3) 插入图片：写作者 UID + 插入时间，观看者字段留空。
+  4) 观看时重打：openReader 渲染后 260ms 调 wmRestampScope(#readerTrack)，
+     对 img[data-wm-author] 逐个用“观看者 UID + 观看时间”重嵌（作者字段保留），
+     处理过的图标记 data-wm-viewer 防止重复。
+  5) 管理员「🔍 水印检测」显示：作者 ID、观看者 ID、作者时间、观看时间、
+     校验、置信度、采样块数。两者不一致 → 观看者即传播者。
+  6) 视频：浏览器不能逐帧重编码，改为“抽首帧做封面 + 封面盲水印”
+     （wmProcessVideoFile：loadeddata → seek 0.3s → seeked 时 wmStampSource
+     抽取画面并嵌作者指纹），卡片显示封面 + ▶ + 「🔒 封面水印」。
+  7) 明文覆盖层 #wmLayer（opacity .03）保留，作为翻拍可见的第二道标记。
+  8) 已验证：900×650 图像在 clean / ±2 噪声+亮度-6 / 量化到 4 的倍数
+     三种情况下，置信度 100%、校验通过、作者与观看者 UID 均正确还原。
+  9) 借鉴自 https://github.com/tucaodashen/invisible_video_watermark 的思路：
+     分块 DCT + 量化承载比特 + 多份冗余表决；未使用其 Python 代码。

@@ -1,0 +1,36 @@
+# ---- 密钥与凭据（绝不可提交）----
+*.keystore
+*.jks
+*.pem
+*.key
+secret.key
+.git-credentials
+*.env
+.env*
+
+# ---- 本机数据与运行期文件 ----
+ew-cloud-data/
+ew-cloud/server.pid
+ew-cloud/.lastbuild
+ew-cloud/client.tmp.js
+*.log
+
+# ---- 版本快照（350 个，约 247MB，只保留在本地）----
+edit-world-versions/
+
+# ---- 会话原始记录（体积大且含完整对话，不入库）----
+Mecoland完整对话_*.txt
+Mecoland原始需求_*.txt
+
+# ---- 系统与编辑器 ----
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+node_modules/
+
+# ---- 构建产物 ----
+*.apk
+*.aab
+*.zip

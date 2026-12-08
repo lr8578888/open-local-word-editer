@@ -1,0 +1,13 @@
+{
+  "name": "EwCloud 局域网内容库",
+  "short_name": "EwCloud",
+  "description": "局域网内容服务：账户、世界观/故事/人物内容加密存储",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "orientation": "any",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
