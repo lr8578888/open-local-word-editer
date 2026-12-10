@@ -2315,6 +2315,34 @@ body.black .acc-switch{background:#0c0f14;border-color:#1b2330}
   html[data-device="tablet"] .search-box,
   html[data-device="desktop"] .search-box{max-width:560px}
 
+  /* ---------- 平板：明显区别于手机的三处视觉特征 ----------
+     手机是"贴着屏幕边缘的单列"，平板改成"有边框留白的居中画布"，
+     这样即便导航还在底部，一眼也能看出是平板布局。 */
+  html[data-device="tablet"] .home-view{background:var(--ui-bg,#eef1f6)}
+  html[data-device="tablet"] .home-pane{background:transparent}
+  /* 卡片区加外留白 + 圆角容器感 */
+  html[data-device="tablet"] .disc-grid,
+  html[data-device="tablet"] .feed-list{
+    padding:2px;
+  }
+  /* 平板底部导航：图标与文字放大一档，整条更矮更紧凑（不像手机那样贴满） */
+  html[data-device="tablet"] .home-nav{
+    padding:6px 18px calc(8px + env(safe-area-inset-bottom));
+    justify-content:center;
+    gap:8px;
+  }
+  html[data-device="tablet"] .home-nav>button{
+    flex:0 1 96px;
+    max-width:110px;
+  }
+  html[data-device="tablet"] .home-nav>button .ni{width:24px;height:24px}
+  html[data-device="tablet"] .home-nav>button .nl{font-size:11.5px}
+  /* 平板顶栏两侧留白加大 */
+  html[data-device="tablet"] .home-top .ht-layer{padding:12px 24px}
+  /* 平板阅读/编辑区两侧加明显留白，形成"页"的感觉 */
+  html[data-device="tablet"] .reader-page,
+  html[data-device="tablet"] .fs-page.preview{padding-top:20px}
+
   /* ================= 宽屏（>=900）：底部导航 → 左侧竖排侧栏 =================
      这是最显眼的适配点：导航从遍布屏幕底部的横条，变成左侧固定竖栏，
      内容整体右移，一眼就能看出是"电脑版"。 */
@@ -3157,6 +3185,10 @@ function openDebugPage(){
       +'<span class="set-toggle" id="dbgCardAnimT" style="'+(dbgCardAnimOn()?'background:var(--acc,#5b8ff9)':'')+'"><i style="'+(dbgCardAnimOn()?'transform:translateX(16px)':'')+'"></i></span></button>'
     +'<div class="dbg-hint" id="dbgState">当前状态：'+(dbgCardAnimOn()?'已开启 ✓':'已关闭')+'　·　开启后触发卡片动画将显示进度滑块，可拖到任意百分比查看每一帧</div>'
     +'</div>'
+    +'<div class="set-group"><div class="set-label">设备适配</div>'
+    +'<div class="dbg-hint" id="dbgDevInfo"></div>'
+    +'<button class="set-row" id="dbgDevRefresh"><span>重新检测当前设备</span></button>'
+    +'</div>'
     +'<div class="set-group"><div class="set-label">说明</div>'
     +'<div class="dbg-hint">· 开启后点击作品卡片（世界观 / 人物 / 故事）不再自动播放动画，'
       +'底部会出现滑块与「播放 / 回到 0% / 完成」按钮。<br>'
@@ -3166,6 +3198,36 @@ function openDebugPage(){
     +'</div>';
   const close=()=>{ pg.classList.remove('show'); setTimeout(()=>{ if(!pg.classList.contains('show')) pg.innerHTML=''; },280); };
   pg.querySelector('#dbgBack').onclick=close;
+  /* 设备适配诊断：直接把当前判定结果与实际生效的布局值打出来，
+     方便一眼确认"宽屏适配到底有没有生效"。 */
+  const fillDev=()=>{
+    const box=pg.querySelector('#dbgDevInfo');
+    if(!box) return;
+    const w=window.innerWidth||0, h=window.innerHeight||0;
+    const kind=(typeof deviceDetect==='function')?deviceDetect():'n/a';
+    const applied=document.documentElement.getAttribute('data-device')||'(未设置)';
+    const ptr=document.documentElement.getAttribute('data-pointer')||'(未设置)';
+    let navDir='n/a', viewDir='n/a', navW='n/a';
+    try{
+      const nav=document.querySelector('.home-nav');
+      if(nav){ const cs=getComputedStyle(nav); navDir=cs.flexDirection; navW=cs.width; }
+      const hv=document.querySelector('.home-view');
+      if(hv) viewDir=getComputedStyle(hv).flexDirection;
+    }catch(e){}
+    const ua=(navigator.userAgent||'').slice(0,72);
+    box.innerHTML=''
+      +'视口：<b>'+w+' × '+h+'</b><br>'
+      +'判定档位：<b>'+kind+'</b>　已应用：<b>'+applied+'</b><br>'
+      +'指针类型：'+ptr+'<br>'
+      +'导航方向：<b>'+navDir+'</b>（column = 侧栏，row = 底部横排）<br>'
+      +'侧栏宽度：'+navW+'　主容器方向：'+viewDir+'<br>'
+      +'断点：平板 ≥'+(typeof DEVICE_BREAK_TABLET!=='undefined'?DEVICE_BREAK_TABLET:'?')
+      +'　桌面 ≥'+(typeof DEVICE_BREAK_DESKTOP!=='undefined'?DEVICE_BREAK_DESKTOP:'?')+'<br>'
+      +'<span style="opacity:.65;word-break:break-all">UA: '+ua+'…</span>';
+  };
+  fillDev();
+  const rf=pg.querySelector('#dbgDevRefresh');
+  if(rf) rf.onclick=()=>{ try{ deviceApply(deviceDetect(), true); }catch(e){} fillDev(); try{ toast('已重新检测'); }catch(e){} };
   const toggleT=pg.querySelector('#dbgCardAnimT');
   const entryV=document.getElementById('accDbgV');   /* 三道杠菜单里的状态文字 */
   pg.querySelector('#dbgCardAnim').onclick=()=>{
