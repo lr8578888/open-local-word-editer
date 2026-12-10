@@ -2264,29 +2264,28 @@ body.black .acc-switch{background:#0c0f14;border-color:#1b2330}
     filter:grayscale(.35);
   }
   /* ================= 宽屏适配（桌面 / 平板）=================
-     策略：
-       · 手机（<768）完全不动，保持原有单列移动布局；
-       · 平板（768~1179）：内容居中限宽 + 卡片多列，导航仍为底部栏；
-       · 桌面（>=1180）：底部导航改为左侧竖排侧栏，内容区居中限宽。
-     检测双保险：JS 按 UA + 视口宽高比打 data-device；
-     CSS 侧另有媒体查询兜底，UA 伪装或 WebView 缺失时按真实宽高比降级。 */
+     设计目标：让宽屏下的差异【一眼可见】，而不是仅仅"内容居中一点"。
+       · 手机（<600）：完全不动，保持原移动布局；
+       · 平板竖屏（600~899）：内容居中限宽 + 卡片多列；
+       · 平板横屏 / 小笔记本（900~1199）：底部导航转为【左侧竖排侧栏】；
+       · 桌面（>=1200）：侧栏加宽 + 内容区放宽 + 双栏阅读。
+     判定走 html[data-device]，由 JS 按 UA + 实时视口写入；媒体查询只做兜底。 */
   html{--app-maxw:760px}
-  html[data-device="tablet"]{--app-maxw:900px}
-  html[data-device="desktop"]{--app-maxw:1080px}
+  html[data-device="tablet"]{--app-maxw:860px}
+  html[data-device="desktop"]{--app-maxw:1060px}
 
-  /* ---- 平板及以上：卡片多列 ---- */
+  /* ---------- 平板：卡片多列 + 内容限宽 ---------- */
   html[data-device="tablet"] .disc-grid,
   html[data-device="desktop"] .disc-grid{
-    grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
     gap:14px;
   }
-  /* ---- 平板及以上：内容居中限宽 ---- */
   html[data-device="tablet"] .home-pane,
   html[data-device="desktop"] .home-pane{
-    padding-left:max(18px,calc((100% - var(--app-maxw)) / 2));
-    padding-right:max(18px,calc((100% - var(--app-maxw)) / 2));
+    padding-left:max(20px,calc((100% - var(--app-maxw)) / 2));
+    padding-right:max(20px,calc((100% - var(--app-maxw)) / 2));
   }
-  /* 编辑 / 阅读 / 搜索：正文限宽居中，避免超长行宽 */
+  /* 编辑 / 阅读 / 搜索正文限宽居中 */
   html[data-device="tablet"] .fs-body,
   html[data-device="desktop"] .fs-body,
   html[data-device="tablet"] .fs-page.preview,
@@ -2295,8 +2294,8 @@ body.black .acc-switch{background:#0c0f14;border-color:#1b2330}
   html[data-device="desktop"] .reader-page,
   html[data-device="tablet"] .search-body,
   html[data-device="desktop"] .search-body{
-    padding-left:max(14px,calc((100% - var(--app-maxw)) / 2));
-    padding-right:max(14px,calc((100% - var(--app-maxw)) / 2));
+    padding-left:max(16px,calc((100% - var(--app-maxw)) / 2));
+    padding-right:max(16px,calc((100% - var(--app-maxw)) / 2));
   }
   /* 顶栏与正文左边缘对齐 */
   html[data-device="tablet"] .reader-top,
@@ -2305,57 +2304,87 @@ body.black .acc-switch{background:#0c0f14;border-color:#1b2330}
   html[data-device="desktop"] .search-head,
   html[data-device="tablet"] .fs-header,
   html[data-device="desktop"] .fs-header{
-    padding-left:max(14px,calc((100% - var(--app-maxw)) / 2));
-    padding-right:max(14px,calc((100% - var(--app-maxw)) / 2));
+    padding-left:max(16px,calc((100% - var(--app-maxw)) / 2));
+    padding-right:max(16px,calc((100% - var(--app-maxw)) / 2));
   }
-  /* 底部抽屉在宽屏限宽，不再通栏 */
   html[data-device="tablet"] .sheet-panel,
-  html[data-device="desktop"] .sheet-panel{
-    max-width:var(--app-maxw);margin:0 auto;
-  }
+  html[data-device="desktop"] .sheet-panel{max-width:var(--app-maxw);margin:0 auto}
   html[data-device="desktop"] .modal-box{width:560px}
   html[data-device="tablet"] .card,
   html[data-device="desktop"] .card{max-width:var(--app-maxw)}
-  /* 搜索框在宽屏也别拉成整行 */
   html[data-device="tablet"] .search-box,
   html[data-device="desktop"] .search-box{max-width:560px}
 
-  /* ================= 桌面：底部导航 → 左侧竖排侧栏 ================= */
-  @media (min-width:1180px){
-    html[data-device="desktop"] .home-view{flex-direction:row}
+  /* ================= 宽屏（>=900）：底部导航 → 左侧竖排侧栏 =================
+     这是最显眼的适配点：导航从遍布屏幕底部的横条，变成左侧固定竖栏，
+     内容整体右移，一眼就能看出是"电脑版"。 */
+  @media (min-width:900px){
+    html[data-device="desktop"] .home-view{
+      flex-direction:row;
+      background:var(--ui-bg,#f5f5f5);
+    }
     html[data-device="desktop"] .home-nav{
       order:-1;
-      flex:0 0 88px;width:88px;
+      flex:0 0 92px;width:92px;
       flex-direction:column;
       align-items:stretch;justify-content:flex-start;
-      gap:4px;
-      padding:18px 8px;
+      gap:6px;
+      padding:20px 10px;
       border-top:none;
       border-right:1px solid var(--ui-head-edge,#e8e8e8);
       box-shadow:none;
       height:100%;
+      box-sizing:border-box;
     }
+    /* 侧栏里的每一项：图标在上、文字在下，整块可点 */
     html[data-device="desktop"] .home-nav>button{
       flex:0 0 auto;
-      padding:10px 4px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:4px;
+      width:100%;
+      padding:12px 4px;
       border-radius:14px;
-      font-size:11px;
+      font-size:11px;line-height:1.2;
+      margin:0;
     }
+    html[data-device="desktop"] .home-nav>button .ni{width:24px;height:24px}
+    html[data-device="desktop"] .home-nav>button.active{
+      background:var(--m3-tonal,var(--acc-soft,rgba(91,143,249,.14)));
+    }
+    /* 「＋ 新建」在侧栏里变成方块 FAB */
     html[data-device="desktop"] .home-nav .home-plus{
-      width:100%;height:44px;margin:8px 0;
+      width:100%;height:52px;
+      margin:10px 0;
+      border-radius:16px;
     }
-    /* 其余整屏层一并让出侧栏宽度 */
+    /* 其余整屏层让出侧栏宽度 */
     html[data-device="desktop"] .fs-editor,
     html[data-device="desktop"] .reader-view,
     html[data-device="desktop"] .search-view,
     html[data-device="desktop"] .search-head,
     html[data-device="desktop"] .bottom-bar,
-    html[data-device="desktop"] .set-page{
-      left:88px;
+    html[data-device="desktop"] .set-page,
+    html[data-device="desktop"] .sheet-ov{
+      left:92px;
     }
+    /* 顶栏也跟着右移，避免压住侧栏 */
+    html[data-device="desktop"] .home-top{left:92px}
   }
-  /* ---- 兜底：UA 认成桌面/平板但窗口很窄时，退回手机横排导航 ---- */
-  @media (max-width:1179px){
+  /* 大桌面：侧栏再宽一点，内容区放宽 */
+  @media (min-width:1400px){
+    html[data-device="desktop"]{--app-maxw:1180px}
+    html[data-device="desktop"] .home-nav{flex:0 0 108px;width:108px}
+    html[data-device="desktop"] .fs-editor,
+    html[data-device="desktop"] .reader-view,
+    html[data-device="desktop"] .search-view,
+    html[data-device="desktop"] .search-head,
+    html[data-device="desktop"] .bottom-bar,
+    html[data-device="desktop"] .set-page,
+    html[data-device="desktop"] .sheet-ov{left:108px}
+    html[data-device="desktop"] .home-top{left:108px}
+  }
+  /* ---- 兜底：窗口被拖窄时退回手机横排导航 ---- */
+  @media (max-width:899px){
     html[data-device="desktop"] .home-view{flex-direction:column}
     html[data-device="desktop"] .home-nav{
       order:0;flex:0 0 auto;width:auto;flex-direction:row;
@@ -2364,19 +2393,21 @@ body.black .acc-switch{background:#0c0f14;border-color:#1b2330}
       border-right:none;
       border-top:1px solid var(--ui-head-edge,#e8e8e8);
     }
-    html[data-device="desktop"] .home-nav>button{flex:1;padding:0;border-radius:0}
-    html[data-device="desktop"] .home-nav .home-plus{width:68px;height:40px;margin:0 auto}
+    html[data-device="desktop"] .home-nav>button{
+      flex:1;padding:0;border-radius:0;
+      display:flex;flex-direction:column;
+    }
+    html[data-device="desktop"] .home-nav>button .ni{width:22px;height:22px}
+    html[data-device="desktop"] .home-nav .home-plus{width:68px;height:40px;margin:0 auto;border-radius:9999px}
     html[data-device="desktop"] .fs-editor,
     html[data-device="desktop"] .reader-view,
     html[data-device="desktop"] .search-view,
     html[data-device="desktop"] .search-head,
     html[data-device="desktop"] .bottom-bar,
-    html[data-device="desktop"] .set-page{left:0}
+    html[data-device="desktop"] .set-page,
+    html[data-device="desktop"] .sheet-ov{left:0}
+    html[data-device="desktop"] .home-top{left:0}
   }
-  /* ---- 触屏与鼠标的差异：桌面指针设备恢复可见滚动条与光标态 ---- */
-  html[data-device="desktop"] body{overflow:hidden}
-  html[data-device="desktop"] .bottom-bar button,
-  html[data-device="desktop"] .btn{cursor:pointer}
 </style>
 </head>
 <body>
@@ -22604,8 +22635,8 @@ try{ smSchedulePreheat(); }catch(e){}
         桌面浏览器常改 UA，窗口被拖窄的桌面也不该继续用桌面布局，
         所以最终以【实时视口】为准，UA 只作辅助。
    结果写到 <html data-device="phone|tablet|desktop">，CSS 按它切布局。 */
-var DEVICE_BREAK_TABLET  = 768;    /* >=768 可上平板布局 */
-var DEVICE_BREAK_DESKTOP = 1180;   /* >=1180 桌面侧栏布局 */
+var DEVICE_BREAK_TABLET  = 600;    /* >=600 平板布局（内容限宽 + 卡片多列） */
+var DEVICE_BREAK_DESKTOP = 900;    /* >=900 桌面侧栏布局（导航移到左侧） */
 var __deviceNow = 'phone';
 
 /* UA 三分类：phone / tablet / desktop
